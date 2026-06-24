@@ -42,12 +42,18 @@ desktop_info :: proc() {
 	fmt.printf("runs in %v\n", ODIN_OS)
 }
 
+// made a logger to use
+log :: proc(msg: string) {
+  fmt.printf(msg)
+}
+
 main :: proc() {
 	// init
 	rl.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, WINDOW_TITLE)
 	defer rl.CloseWindow()
 
 	desktop_info()
+  fmt.printf("starting fps...")
 
 	// set target
 	rl.SetTargetFPS(FPS)
