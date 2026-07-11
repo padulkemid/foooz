@@ -59,6 +59,7 @@ main :: proc() {
 	rl.SetTargetFPS(FPS)
 
   fmt.printf("starting position...")
+  fmt.print("cool new log")
 
 	// set start pos
 	start := Position {
