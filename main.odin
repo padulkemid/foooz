@@ -70,6 +70,8 @@ main :: proc() {
   projectiles := make([dynamic]Projectile)
   defer delete(projectiles)
 
+  fmt.printf("tongkol")
+
 	// set start state
 	state := Game_State {
 		player      = start,
