@@ -58,6 +58,8 @@ main :: proc() {
 	// set target
 	rl.SetTargetFPS(FPS)
 
+  fmt.printf("starting position...")
+
 	// set start pos
 	start := Position {
 		x = (SCREEN_WIDTH / 2) - RECT_WIDTH,
