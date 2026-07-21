@@ -2,6 +2,7 @@ package main
 
 import rl "vendor:raylib"
 
+// Emits projectiles while SPACE is held, limited by a frame cooldown.
 projectile_control :: proc(state: ^Game_State) {
 	if rl.IsKeyDown(.SPACE) && state.shot_cd <= 0 {
 		p := Projectile {
@@ -16,6 +17,7 @@ projectile_control :: proc(state: ^Game_State) {
 	}
 }
 
+// Applies vertical movement with top and bottom screen bounds.
 vertical_control :: proc(pos: ^Position) {
 	top_limit := pos.y > 0
 	bottom_limit := pos.y < SCREEN_HEIGHT - RECT_HEIGHT
@@ -29,6 +31,7 @@ vertical_control :: proc(pos: ^Position) {
 	}
 }
 
+// Applies horizontal movement with left and right screen bounds.
 horizontal_control :: proc(pos: ^Position) {
 	left_limit := pos.x > 0
 	right_limit := pos.x < SCREEN_WIDTH - RECT_WIDTH
@@ -42,6 +45,7 @@ horizontal_control :: proc(pos: ^Position) {
 	}
 }
 
+// Collects and applies per-frame player input and shooting intent.
 register_input :: proc(state: ^Game_State) {
 	player_pos := &state.player
 
@@ -49,4 +53,3 @@ register_input :: proc(state: ^Game_State) {
 	horizontal_control(player_pos)
 	projectile_control(state)
 }
-

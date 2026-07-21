@@ -2,16 +2,7 @@ package main
 
 import rl "vendor:raylib"
 
-rect_overlaps :: proc(
-	ax, ay, aw, ah: i32,
-	bx, by, bw, bh: i32,
-) -> bool {
-	return ax < bx + bw &&
-		ax + aw > bx &&
-		ay < by + bh &&
-		ay + ah > by
-}
-
+// Keeps the player rectangle inside screen bounds after movement and scroll.
 clamp_player :: proc(state: ^Game_State) {
 	if state.player.x < 0 {
 		state.player.x = 0
@@ -27,6 +18,7 @@ clamp_player :: proc(state: ^Game_State) {
 	}
 }
 
+// Applies the global upward-travel feel by shifting entities down the screen.
 apply_world_scroll :: proc(state: ^Game_State) {
 	state.player.y += WORLD_SCROLL_SPEED
 
@@ -44,6 +36,7 @@ apply_world_scroll :: proc(state: ^Game_State) {
 	}
 }
 
+// Moves projectiles upward and removes them once they leave the top edge.
 projectile_system :: proc(state: ^Game_State) {
 	#reverse for &proj, i in state.projectiles {
 		proj.pos.y -= PROJECTILE_SPEED
@@ -53,6 +46,7 @@ projectile_system :: proc(state: ^Game_State) {
 	}
 }
 
+// Computes the current enemy spawn interval based on elapsed frame count.
 enemy_spawn_interval :: proc(frame: i32) -> i32 {
 	steps := frame / ENEMY_SPAWN_STEP_EVERY_FRAMES
 	interval := ENEMY_SPAWN_START_FRAMES - (steps * ENEMY_SPAWN_STEP_FRAMES)
@@ -62,6 +56,7 @@ enemy_spawn_interval :: proc(frame: i32) -> i32 {
 	return interval
 }
 
+// Spawns a static enemy near the top at random x without overlapping player.
 spawn_enemy :: proc(state: ^Game_State) {
 	interval := enemy_spawn_interval(state.frame)
 	if interval <= 0 || state.frame % interval != 0 {
@@ -89,6 +84,7 @@ spawn_enemy :: proc(state: ^Game_State) {
 	}
 }
 
+// Spawns visual-only clouds at a fixed frame cadence.
 spawn_cloud :: proc(state: ^Game_State) {
 	if state.frame % CLOUD_SPAWN_EVERY_FRAMES != 0 {
 		return
@@ -106,36 +102,7 @@ spawn_cloud :: proc(state: ^Game_State) {
 	})
 }
 
-projectile_enemy_hits :: proc(state: ^Game_State) {
-	#reverse for proj, pi in state.projectiles {
-		#reverse for enemy, ei in state.enemies {
-			hit := rect_overlaps(
-				proj.pos.x,
-				proj.pos.y,
-				PROJECTILE_WIDTH,
-				PROJECTILE_HEIGHT,
-				enemy.pos.x,
-				enemy.pos.y,
-				ENEMY_WIDTH,
-				ENEMY_HEIGHT,
-			)
-			if hit {
-				append(&state.hits, Hit_Effect{
-					pos = Position{
-						x = enemy.pos.x + (ENEMY_WIDTH / 2),
-						y = enemy.pos.y + (ENEMY_HEIGHT / 2),
-					},
-					ttl = 12,
-				})
-				ordered_remove(&state.enemies, ei)
-				ordered_remove(&state.projectiles, pi)
-				state.score += ENEMY_SCORE
-				break
-			}
-		}
-	}
-}
-
+// Ticks hit effect lifetimes and removes expired entries.
 hit_cleanup :: proc(state: ^Game_State) {
 	#reverse for &hit, i in state.hits {
 		hit.ttl -= 1
@@ -145,6 +112,7 @@ hit_cleanup :: proc(state: ^Game_State) {
 	}
 }
 
+// Removes enemies that scroll past the bottom of the screen.
 enemy_cleanup :: proc(state: ^Game_State) {
 	#reverse for enemy, i in state.enemies {
 		if enemy.pos.y > SCREEN_HEIGHT {
@@ -153,6 +121,7 @@ enemy_cleanup :: proc(state: ^Game_State) {
 	}
 }
 
+// Removes clouds that scroll past the bottom of the screen.
 cloud_cleanup :: proc(state: ^Game_State) {
 	#reverse for cloud, i in state.clouds {
 		if cloud.pos.y > SCREEN_HEIGHT + cloud.height {
@@ -161,6 +130,7 @@ cloud_cleanup :: proc(state: ^Game_State) {
 	}
 }
 
+// Runs the non-collision world simulation for a single frame.
 update_world :: proc(state: ^Game_State) {
 	state.frame += 1
 	if state.shot_cd > 0 {
@@ -170,7 +140,6 @@ update_world :: proc(state: ^Game_State) {
 	projectile_system(state)
 	spawn_enemy(state)
 	spawn_cloud(state)
-	projectile_enemy_hits(state)
 	hit_cleanup(state)
 	enemy_cleanup(state)
 	cloud_cleanup(state)

@@ -1,16 +1,22 @@
-### foooz
+# foooz
 
-use this command to run (make sure you have odin installed):
+Small prototype game written in Odin with raylib.
+
+## Stack
+
+- Odin
+- raylib (`vendor:raylib`)
+- Jujutsu (`jj`) for version control workflow
+
+## Run
 
 ```shell
-% odin run .
+odin run .
 ```
 
-to build:
+## Build
 
 ```shell
-% odin build .
-% ./foooz
+odin build .
+./foooz
 ```
-
-![fooz](https://i.imgur.com/z6MPvL1.png)
