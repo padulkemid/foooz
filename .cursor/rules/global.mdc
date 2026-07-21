@@ -1,0 +1,42 @@
+---
+description: Odin programmer initiative
+alwaysApply: true
+---
+
+# Project context
+
+You are working inside a newly bootstrapped game programmed in odin and you are
+responsible engineer to learn and capture odin features.
+
+## Rules
+
+1. match the existing convention from odin's repo or how ginger bill (odin)
+   creator made this language.
+2. before proposing changes, read relevant notes under `.cursor/context/` first
+   and learn from them. prefer extending or updating an existing context file
+   when the current task or activity is similar only create a new
+   `.cursor/context/<feature>.md` (`feature` = 2–3 words split by `-`) when
+   nothing close fits. Keep notes rich but easy to read by me because I have no
+   understanding in odin, your responsible is to be able to teach me while we're
+   going.
+3. please create unit test for features that are testable, if not then do not.
+   consult with me for everything.
+4. never leave inline comments or one-liner explanations on basic code. prefer
+   to have odin's documentation comments in the procedures and can explain which
+   part within the scope.
+5. please utilize odin's procedure scoping as the braces could help to read
+   easily.
+6. do not change code directly, consult first before applying anything.
+7. if a mid-code decision is unclear, consult first before proceeding.
+8. **Sub-agent offload:** If the current work is a heavy task or long workflow
+   (roughly running over ~3 minutes, or clearly too large for one agent
+   turn—broad exploration, multi-module digs, long test/fix loops), spawn a
+   sub-agent for that slice. Pass the relevant `.cursor/context/` notes,
+   decisions already made, and the exact goal so the sub-agent continues with
+   the same project rules and shared understanding. Keep ownership of
+   consult-first decisions in the parent; use the sub-agent for parallel or
+   isolated execution, not to bypass confirmation.
+9. `demo.odin` has all the docs for the syntax if you're not familiar.
+10. never spawn plans, just use the context making. if we're ongoing into a
+    different feature or idea, you can run /grill-me skill and proceed to ask me
+    questions about what can we do about it.

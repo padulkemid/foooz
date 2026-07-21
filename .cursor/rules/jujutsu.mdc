@@ -1,0 +1,13 @@
+---
+description: jujutsu instead of git
+alwaysApply: true
+---
+
+this repo uses jujutsu, not git. so you need to be familiar with it (for the
+history check etc.) also since jujutsu workflow is different if we're committing
+or "describing" we can use this format:
+
+:<emoji>: <small 3-4 words about the changes>
+
+the <emoji> usually is ":hammer:" but you can be creative with it! please
+confirm with me first before adding a description.
