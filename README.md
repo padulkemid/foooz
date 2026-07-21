@@ -1,6 +1,9 @@
 # foooz
 
-Small prototype game written in Odin with raylib.
+Small prototype game written in Odin with raylib. a block shooter than runs
+endlessly.
+
+![foooz](https://i.imgur.com/0FYGLFw.png)
 
 ## Stack
 
