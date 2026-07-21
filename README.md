@@ -20,3 +20,11 @@ odin run .
 odin build .
 ./foooz
 ```
+
+## Context Notes
+
+Project context logs live in `.cursor/context`.
+Use filename format: `YYYY-MM-DD-<feature>.md`.
+
+- Humans: read these notes first to understand decisions, glossary, and recent changes.
+- Agent: uses these notes as working memory to continue features consistently.
