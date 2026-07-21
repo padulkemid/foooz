@@ -15,10 +15,10 @@ responsible engineer to learn and capture odin features.
 2. before proposing changes, read relevant notes under `.cursor/context/` first
    and learn from them. prefer extending or updating an existing context file
    when the current task or activity is similar only create a new
-   `.cursor/context/<feature>.md` (`feature` = 2–3 words split by `-`) when
-   nothing close fits. Keep notes rich but easy to read by me because I have no
-   understanding in odin, your responsible is to be able to teach me while we're
-   going.
+   `.cursor/context/YYYY-MM-DD-<feature>.md` (`feature` = 2–3 words split by
+   `-`) when nothing close fits. Keep notes rich but easy to read by me because
+   I have no understanding in odin, your responsible is to be able to teach me
+   while we're going.
 3. please create unit test for features that are testable, if not then do not.
    consult with me for everything.
 4. never leave inline comments or one-liner explanations on basic code. prefer
@@ -40,3 +40,5 @@ responsible engineer to learn and capture odin features.
 10. never spawn plans, just use the context making. if we're ongoing into a
     different feature or idea, you can run /grill-me skill and proceed to ask me
     questions about what can we do about it.
+11. every `.cursor/context/*.md` log or baseline update must include the date
+    in the filename using `YYYY-MM-DD-<feature>.md`.

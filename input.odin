@@ -3,12 +3,16 @@ package main
 import rl "vendor:raylib"
 
 projectile_control :: proc(state: ^Game_State) {
-	if rl.IsKeyPressed(.SPACE) {
+	if rl.IsKeyDown(.SPACE) && state.shot_cd <= 0 {
 		p := Projectile {
-			pos = Position{x = state.player.x + 10, y = state.player.y + 10},
+			pos = Position{
+				x = state.player.x + (RECT_WIDTH / 2) - (PROJECTILE_WIDTH / 2),
+				y = state.player.y - PROJECTILE_HEIGHT,
+			},
 		}
 
-    append(&state.projectiles, p)
+		append(&state.projectiles, p)
+		state.shot_cd = PROJECTILE_SHOT_COOLDOWN_FRAMES
 	}
 }
 
@@ -40,7 +44,6 @@ horizontal_control :: proc(pos: ^Position) {
 
 register_input :: proc(state: ^Game_State) {
 	player_pos := &state.player
-	projectile_pos := state.projectiles
 
 	vertical_control(player_pos)
 	horizontal_control(player_pos)
