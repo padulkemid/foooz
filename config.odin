@@ -2,6 +2,11 @@ package main
 
 WINDOW_TITLE :: "foooz"
 VERSION_LABEL :: "v0.0.1-alpha"
+MOVT_INFO :: "WASD to move"
+PROJ_INFO :: "Hold SPACE to shoot"
+MAKER :: "foooz by padulkemid"
+SCORE :: "Score: %d"
+
 
 FPS :: 60
 SCREEN_WIDTH :: 960
@@ -35,3 +40,4 @@ ENEMY_SPAWN_START_FRAMES :: 90
 ENEMY_SPAWN_MIN_FRAMES :: 18
 ENEMY_SPAWN_STEP_FRAMES :: 6
 ENEMY_SPAWN_STEP_EVERY_FRAMES :: 360
+

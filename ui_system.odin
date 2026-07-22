@@ -4,11 +4,6 @@ import rl "vendor:raylib"
 
 // Draws HUD text overlays and closes the frame drawing pass.
 draw_ui :: proc(state: ^Game_State) {
-	MOVT_INFO :: "WASD to move"
-	PROJ_INFO :: "Hold SPACE to shoot"
-	MAKER :: "foooz by padulkemid"
-  SCORE :: "Score: %d"
-
 	score_label := rl.TextFormat(SCORE, state.score)
 	score_x := SCREEN_WIDTH - rl.MeasureText(score_label, UI_FONT_SMALL) - UI_PADDING
 	maker_y: i32 = SCREEN_HEIGHT - (UI_FONT_SMALL * 2) - UI_PADDING
@@ -22,3 +17,4 @@ draw_ui :: proc(state: ^Game_State) {
 
 	rl.EndDrawing()
 }
+
