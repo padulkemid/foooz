@@ -20,9 +20,23 @@ odin run .
 ## Build
 
 ```shell
-odin build .
+odin build . -vet -strict-style
 ./foooz
 ```
+
+## Test
+
+Covers the pure logic: menu selection, reset, collision, spawning, movement, and
+cleanup. Anything needing keyboard input or a window is verified by playing.
+
+```shell
+odin test .
+```
+
+## Issue Tracking
+
+Work is tracked with [beads](https://github.com/Dicklesworthstone/beads_rust).
+`br ready` lists what is actionable; see `AGENTS.md` for the full workflow.
 
 ## Context Notes
 

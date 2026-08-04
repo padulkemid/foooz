@@ -28,9 +28,11 @@ App_State :: struct {
 
 // Steps the highlighted option by `delta`, wrapping around both ends.
 // Written against `len(Menu_Option)` so a third entry needs no new logic here.
+// Odin's `%` keeps the sign of the left operand, so the result is folded twice:
+// once to land inside the range, once to force it positive for any `delta`.
 next_option :: proc(current: Menu_Option, delta: int) -> Menu_Option {
 	count := len(Menu_Option)
-	return Menu_Option((int(current) + delta + count) % count)
+	return Menu_Option(((int(current) + delta) % count + count) % count)
 }
 
 // Reads menu navigation for one frame and reports the confirmed action.
