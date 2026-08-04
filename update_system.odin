@@ -56,16 +56,20 @@ enemy_spawn_interval :: proc(frame: i32) -> i32 {
 	return interval
 }
 
-// Picks a horizontal velocity for a freshly spawned enemy: random side, random
-// speed inside the configured band, so enemies never move in lockstep.
+// Picks one drift component for a freshly spawned enemy: random side, random
+// speed inside the configured band, so enemies never move in lockstep. Called
+// once per axis, so the two axes are independent and the motion looks jumbled.
 // `sides` is a local copy because Odin cannot index a constant array with a
 // variable index.
-random_drift :: proc() -> i32 {
+random_drift :: proc() -> f32 {
 	sides := ENEMY_DRIFT_SIDES
-	speed := rl.GetRandomValue(ENEMY_DRIFT_SPEED_MIN, ENEMY_DRIFT_SPEED_MAX)
+	steps := rl.GetRandomValue(
+		i32(ENEMY_DRIFT_SPEED_MIN * ENEMY_DRIFT_SCALE),
+		i32(ENEMY_DRIFT_SPEED_MAX * ENEMY_DRIFT_SCALE),
+	)
 	side := sides[rl.GetRandomValue(0, len(sides) - 1)]
 
-	return side * speed
+	return side * (f32(steps) / ENEMY_DRIFT_SCALE)
 }
 
 // Spawns a drifting enemy near the top at random x without overlapping player.
@@ -76,8 +80,8 @@ spawn_enemy :: proc(state: ^Game_State) {
 	}
 
 	for _ in 0 ..< 8 {
-		x := rl.GetRandomValue(0, SCREEN_WIDTH - ENEMY_WIDTH)
-		y: i32 = -ENEMY_HEIGHT
+		x := f32(rl.GetRandomValue(0, SCREEN_WIDTH - ENEMY_WIDTH))
+		y: f32 = -ENEMY_HEIGHT
 		overlaps_player := rect_overlaps(
 			x,
 			y,
@@ -93,6 +97,7 @@ spawn_enemy :: proc(state: ^Game_State) {
 			append(&state.enemies, Enemy{
 				pos   = Position{x = x, y = y},
 				vel_x = random_drift(),
+				vel_y = random_drift(),
 			})
 			return
 		}
@@ -107,8 +112,8 @@ spawn_cloud :: proc(state: ^Game_State) {
 
 	width := rl.GetRandomValue(CLOUD_WIDTH_MIN, CLOUD_WIDTH_MAX)
 	height := rl.GetRandomValue(CLOUD_HEIGHT_MIN, CLOUD_HEIGHT_MAX)
-	x := rl.GetRandomValue(-width / 2, SCREEN_WIDTH - width / 2)
-	y := -height
+	x := f32(rl.GetRandomValue(-width / 2, SCREEN_WIDTH - width / 2))
+	y := f32(-height)
 
 	append(&state.clouds, Cloud{
 		pos    = Position{x = x, y = y},
@@ -127,24 +132,30 @@ hit_cleanup :: proc(state: ^Game_State) {
 	}
 }
 
-// Applies each enemy's own horizontal velocity. Deliberately unbounded: leaving
+// Applies each enemy's own drift on both axes. Deliberately unbounded: leaving
 // the screen is the intended behaviour, and `enemy_cleanup` reaps them after.
+// Vertical drift stacks on top of the shared world scroll, so an enemy can fall
+// faster than the world or climb against it.
 enemy_drift :: proc(state: ^Game_State) {
 	for &enemy in state.enemies {
 		enemy.pos.x += enemy.vel_x
+		enemy.pos.y += enemy.vel_y
 	}
 }
 
 // Removes enemies that leave the screen on any edge. The horizontal bounds are
 // required, not cosmetic: without them a drifting enemy stays in the array
-// forever once it exits sideways.
+// forever once it exits sideways. The top bound is currently unreachable because
+// the world scroll cancels the fastest upward drift, but it keeps retuning the
+// drift band safe.
 enemy_cleanup :: proc(state: ^Game_State) {
 	#reverse for enemy, i in state.enemies {
 		off_bottom := enemy.pos.y > SCREEN_HEIGHT
+		off_top := enemy.pos.y < -ENEMY_HEIGHT
 		off_left := enemy.pos.x < -ENEMY_WIDTH
 		off_right := enemy.pos.x > SCREEN_WIDTH
 
-		if off_bottom || off_left || off_right {
+		if off_bottom || off_top || off_left || off_right {
 			ordered_remove(&state.enemies, i)
 		}
 	}
@@ -153,7 +164,7 @@ enemy_cleanup :: proc(state: ^Game_State) {
 // Removes clouds that scroll past the bottom of the screen.
 cloud_cleanup :: proc(state: ^Game_State) {
 	#reverse for cloud, i in state.clouds {
-		if cloud.pos.y > SCREEN_HEIGHT + cloud.height {
+		if cloud.pos.y > SCREEN_HEIGHT + f32(cloud.height) {
 			ordered_remove(&state.clouds, i)
 		}
 	}

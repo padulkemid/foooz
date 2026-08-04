@@ -2,8 +2,8 @@ package main
 
 // Returns true when two axis-aligned rectangles overlap.
 rect_overlaps :: proc(
-	ax, ay, aw, ah: i32,
-	bx, by, bw, bh: i32,
+	ax, ay, aw, ah: f32,
+	bx, by, bw, bh: f32,
 ) -> bool {
 	return ax < bx + bw &&
 		ax + aw > bx &&
@@ -31,7 +31,7 @@ projectile_enemy_hits :: proc(state: ^Game_State) {
 						x = enemy.pos.x + (ENEMY_WIDTH / 2),
 						y = enemy.pos.y + (ENEMY_HEIGHT / 2),
 					},
-					ttl = 12,
+					ttl = HIT_EFFECT_TTL,
 				})
 				ordered_remove(&state.enemies, ei)
 				ordered_remove(&state.projectiles, pi)

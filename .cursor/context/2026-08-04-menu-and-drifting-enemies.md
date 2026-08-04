@@ -21,8 +21,10 @@ loop reacts to it. There is no stored quit flag anywhere.
 _Avoid_: quit boolean, direct `rl.CloseWindow()` from the menu
 
 **Drifting enemy**:
-A green block with its own horizontal velocity, assigned once at spawn, that is
-free to travel out of screen bounds and is then removed.
+A green block with its own velocity on both axes, assigned once at spawn, that
+is free to travel out of screen bounds and is then removed. Vertical drift
+stacks on top of the shared world scroll, so an enemy can fall faster than the
+world or climb against it.
 _Avoid_: bouncing enemy, chasing enemy, clamped enemy
 
 ## Decisions
@@ -36,8 +38,14 @@ _Avoid_: bouncing enemy, chasing enemy, clamped enemy
   `defer rl.CloseWindow()` and every `defer delete` in `main` still run.
 - Start Game always resets to a fresh run: score, frame, and shot cooldown to
   zero, entity arrays cleared, player back to centre.
-- Enemy horizontal direction and speed are randomised per enemy at spawn, inside
-  a configured min/max band.
+- Enemy direction and speed are randomised per enemy at spawn on each axis
+  independently, inside a configured min/max band.
+- `Position` is `f32`, not `i32`. First playtest showed integer velocity has no
+  room below 1 pixel per frame, which is already 60 px/s at 60 FPS and looked far
+  too fast. Floating point positions make sub-pixel drift expressible, so the
+  band is now 0.5 to 2.0 px/frame. This is why every system takes floats.
+- Drift is drawn in hundredths through `rl.GetRandomValue`, which only returns
+  integers, and scaled down by `ENEMY_DRIFT_SCALE`.
 - Enemies are never clamped and never bounce. `enemy_cleanup` gains left/right
   bounds, otherwise enemies that exit sideways stay in the dynamic array forever.
 - Everything else — spawn-overlap guard, one-hit-one-kill, `+10` score,

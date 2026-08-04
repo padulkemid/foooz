@@ -1,8 +1,8 @@
 package main
 
 Position :: struct {
-	x: i32,
-	y: i32,
+	x: f32,
+	y: f32,
 }
 
 Projectile :: struct {
@@ -11,9 +11,11 @@ Projectile :: struct {
 
 Enemy :: struct {
 	pos:   Position,
-	// Horizontal velocity assigned once at spawn. Never clamped, so an enemy
-	// that reaches an edge keeps going and leaves the screen.
-	vel_x: i32,
+	// Per-enemy drift assigned once at spawn, in pixels per frame on both axes.
+	// Never clamped, so an enemy that reaches an edge keeps going and leaves the
+	// screen. Sub-pixel values are the reason `Position` is `f32`.
+	vel_x: f32,
+	vel_y: f32,
 }
 
 Cloud :: struct {
