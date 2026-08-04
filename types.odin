@@ -10,7 +10,10 @@ Projectile :: struct {
 }
 
 Enemy :: struct {
-	pos: Position,
+	pos:   Position,
+	// Horizontal velocity assigned once at spawn. Never clamped, so an enemy
+	// that reaches an edge keeps going and leaves the screen.
+	vel_x: i32,
 }
 
 Cloud :: struct {

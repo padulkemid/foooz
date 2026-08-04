@@ -56,7 +56,19 @@ enemy_spawn_interval :: proc(frame: i32) -> i32 {
 	return interval
 }
 
-// Spawns a static enemy near the top at random x without overlapping player.
+// Picks a horizontal velocity for a freshly spawned enemy: random side, random
+// speed inside the configured band, so enemies never move in lockstep.
+// `sides` is a local copy because Odin cannot index a constant array with a
+// variable index.
+random_drift :: proc() -> i32 {
+	sides := ENEMY_DRIFT_SIDES
+	speed := rl.GetRandomValue(ENEMY_DRIFT_SPEED_MIN, ENEMY_DRIFT_SPEED_MAX)
+	side := sides[rl.GetRandomValue(0, len(sides) - 1)]
+
+	return side * speed
+}
+
+// Spawns a drifting enemy near the top at random x without overlapping player.
 spawn_enemy :: proc(state: ^Game_State) {
 	interval := enemy_spawn_interval(state.frame)
 	if interval <= 0 || state.frame % interval != 0 {
@@ -78,7 +90,10 @@ spawn_enemy :: proc(state: ^Game_State) {
 		)
 
 		if !overlaps_player {
-			append(&state.enemies, Enemy{pos = Position{x = x, y = y}})
+			append(&state.enemies, Enemy{
+				pos   = Position{x = x, y = y},
+				vel_x = random_drift(),
+			})
 			return
 		}
 	}
@@ -112,10 +127,24 @@ hit_cleanup :: proc(state: ^Game_State) {
 	}
 }
 
-// Removes enemies that scroll past the bottom of the screen.
+// Applies each enemy's own horizontal velocity. Deliberately unbounded: leaving
+// the screen is the intended behaviour, and `enemy_cleanup` reaps them after.
+enemy_drift :: proc(state: ^Game_State) {
+	for &enemy in state.enemies {
+		enemy.pos.x += enemy.vel_x
+	}
+}
+
+// Removes enemies that leave the screen on any edge. The horizontal bounds are
+// required, not cosmetic: without them a drifting enemy stays in the array
+// forever once it exits sideways.
 enemy_cleanup :: proc(state: ^Game_State) {
 	#reverse for enemy, i in state.enemies {
-		if enemy.pos.y > SCREEN_HEIGHT {
+		off_bottom := enemy.pos.y > SCREEN_HEIGHT
+		off_left := enemy.pos.x < -ENEMY_WIDTH
+		off_right := enemy.pos.x > SCREEN_WIDTH
+
+		if off_bottom || off_left || off_right {
 			ordered_remove(&state.enemies, i)
 		}
 	}
@@ -138,6 +167,7 @@ update_world :: proc(state: ^Game_State) {
 	}
 	apply_world_scroll(state)
 	projectile_system(state)
+	enemy_drift(state)
 	spawn_enemy(state)
 	spawn_cloud(state)
 	hit_cleanup(state)
