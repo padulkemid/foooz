@@ -60,19 +60,23 @@ Per-task loop (also written into `AGENTS.md`):
 ```bash
 br ready                                    # pick work
 br update <id> --claim                      # assignee + in_progress, atomic
-jj log                                      # @ should be the only unnamed commit
-jj new                                      # fresh working commit for this task
-# ... edit code, `odin build .` ...
-br close <id> --reason="<proof>"            # BEFORE squash; JSONL lands in @
-jj squash --use-destination-message         # fold @ into parent, no editor popup
-jj describe -r @- -m ":hammer: short summary"
-jj log                                      # @ empty + unnamed = clean slate
+jj new                                      # fresh commit BEFORE editing anything
+# ... edit code, `odin build . -vet -strict-style` ...
+br close <id> --reason="<proof>"            # JSONL lands in this same commit
+jj describe -m ":hammer: short summary"     # immediately, no permission needed
+jj new                                      # next empty working commit
 ```
 
-`--use-destination-message` matters because `jj squash` opens an interactive
-editor when *both* commits already have descriptions. Since we describe the
-parent separately right after, taking the destination's message silently is the
-non-blocking choice.
+An earlier draft folded work into an empty parent with
+`jj squash --use-destination-message` and then described `@-`. That works, and
+`--use-destination-message` does avoid the editor popup that `jj squash` shows
+when both commits carry a description, but it is two commands where one does.
+Since `jj new` already happens up front, `@` *is* the feature commit and can be
+described directly.
+
+Rule agreed 2026-08-04: describe as soon as the work is done, without asking
+first, and report the message used. Waiting for approval left commits sitting at
+`(no description set)`, which is exactly the state rollback cannot reason about.
 
 `jj bookmark set main -r @-` then `jj git push` publishes. In `jj` a bookmark is
 not dragged along by new commits the way a git branch is, so it must be moved

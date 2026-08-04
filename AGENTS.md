@@ -68,37 +68,40 @@ commands.
 
 ### Per-Task Sequence
 
-One task, one described commit, `@` always left empty for the next task.
+One feature, one described commit. Always start a feature with `jj new` and
+always end it with `jj describe`. A commit must never be left with
+`(no description set)` once its work is finished.
 
 ```bash
 # 1. pick and claim
 br ready
 br update <id> --claim
 
-# 2. sanity check: @ should be the only commit without a description
-jj log
-
-# 3. fresh working commit for this task
+# 2. fresh working commit BEFORE touching any file
 jj new
 
-# 4. do the work; build with `odin build .`
+# 3. do the work; build with `odin build . -vet -strict-style`
 
-# 5. close BEFORE squashing. br writes .beads/issues.jsonl straight away, so the
-#    issue state lands in the same commit as the code that satisfies it.
+# 4. close the issue while still inside this commit. br writes
+#    .beads/issues.jsonl straight away, so the issue state lands in the same
+#    commit as the code that satisfies it.
 br close <id> --reason="<proof>"
 
-# 6. fold @ into its parent, then name it.
-#    --use-destination-message avoids the interactive editor that opens when both
-#    commits already carry a description.
-jj squash --use-destination-message
-jj describe -r @- -m ":hammer: short present tense summary"
+# 5. name the commit immediately, do not wait to be asked
+jj describe -m ":hammer: short present tense summary"
 
-# 7. verify: task commit described, @ empty and unnamed
+# 6. open the next empty working commit and verify
+jj new
 jj log
 ```
 
-Description format is `:<emoji>: <3-4 words>` (see `.cursor/rules/jujutsu.mdc`).
-Confirm the wording with the user before running `jj describe`.
+Description format is `:<emoji>: <3-4 words>`. Write it as soon as the work is
+done and state which message you used; the user can always re-run `jj describe`
+to reword. Do not stall a feature waiting for message approval.
+
+If work has already started in an undescribed `@` before you remembered
+`jj new`, describe `@` for what it actually contains, then `jj new` and carry on.
+`jj describe -r <rev>` renames any earlier commit, so nothing is ever stuck.
 
 There are no automated tests yet, so step 4 ends at "it builds and the change was
 verified by eye". When a task adds testable logic, leave one runnable check

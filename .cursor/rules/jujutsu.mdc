@@ -9,11 +9,20 @@ or "describing" we can use this format:
 
 :<emoji>: <small 3-4 words about the changes>
 
-the <emoji> usually is ":hammer:" but you can be creative with it! please
-confirm with me first before adding a description.
+the <emoji> usually is ":hammer:" but you can be creative with it!
 
 workflow rules:
-1. every feature chunk (small/medium/big) must be checkpointed with `jj describe`
-   first, then `jj new` to start the next chunk.
-2. this chunked flow is required so rollback stays safe and meaningful.
-3. keep descriptions tidy and consistent with the emoji format above.
+1. **start every new feature with `jj new`, before touching any file.** the work
+   must never begin inside a commit that already holds something else.
+2. **end every feature with `jj describe -m ":<emoji>: ..."`, immediately.** do
+   not wait to be asked and do not ask permission first — write the message,
+   then tell me what you used. i can always reword it with another
+   `jj describe`. i should never open `jj log` and find a finished commit
+   sitting at `(no description set)`.
+3. only `@`, the commit currently being worked in, may be undescribed. anything
+   below it in the log is finished work and must carry a message.
+4. if work already started in an undescribed `@` because `jj new` was skipped,
+   describe `@` for what it actually holds, then `jj new` and continue.
+   `jj describe -r <rev>` fixes any earlier commit, so nothing is ever stuck.
+5. this chunked flow is required so rollback stays safe and meaningful.
+6. keep descriptions tidy and consistent with the emoji format above.
