@@ -61,7 +61,17 @@ responsible engineer to learn and capture odin features.
     `open` / `in_progress` / `closed` because `br ready` only surfaces `open`;
     words like `todo` or `doing` are accepted by the CLI but silently vanish
     from `br ready`.
-13. **Always answer in `caveman ultra`.** Load the `caveman` skill at
+13. **Beads issues must be verbose enough to read cold.** when you `br create`,
+    write a description I can understand months later without any chat history.
+    it must cover: what the task is and why we want it, the current behaviour
+    being changed, the logic you intend to introduce, and the files you expect to
+    touch. use `--acceptance-criteria` for the observable "this is done when..."
+    check, and use `--design` when the approach needs explaining. once the work
+    lands, update the issue so it reflects what actually happened — which files
+    really changed and any decision that shifted mid-flight — then close it with
+    `--reason` carrying the proof. prefer `--description-file` for anything with
+    markdown lists or code so shell quoting cannot mangle it.
+14. **Always answer in `caveman ultra`.** Load the `caveman` skill at
     `~/.agents/skills/caveman/SKILL.md` and run it at the `ultra` intensity for
     every chat reply in this repo, without waiting for me to invoke it. Stays on
     for the whole session; only I can turn it off with "stop caveman" or

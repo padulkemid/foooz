@@ -18,7 +18,8 @@ br show <id>          # Full issue details with dependencies
 br search "keyword"   # Full-text search
 
 # Create and update
-br create "title" -t task -p 2 -d "description"
+br create "title" -t task -p 2 --description-file notes.md
+br update <id> --acceptance-criteria "..."   # br create has no such flag; set it after
 br q "title"          # Quick capture, prints only the new ID
 br update <id> --claim        # Atomic: assignee=actor + status=in_progress
 br close <id> --reason="Completed: <proof>"

@@ -5,9 +5,9 @@ It is the shared scope for implementation and future iterations.
 
 ## Language
 
-**Static enemy**:
+**Static enemy** (retired 2026-08-04):
 A spawned green block that does not move by its own velocity.
-_Avoid_: chasing enemy, moving enemy
+Superseded by **Drifting enemy** in `2026-08-04-menu-and-drifting-enemies.md`.
 
 **Spawn-rate difficulty**:
 Difficulty growth implemented only by reducing time between enemy spawns.
