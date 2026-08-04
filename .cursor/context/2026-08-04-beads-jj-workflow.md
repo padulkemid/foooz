@@ -1,0 +1,114 @@
+# Beads (`br`) + Jujutsu (`jj`) workflow
+
+Verified against `br 0.2.19` and `jj 0.42.0` in this repo on 2026-08-04.
+Everything below was run for real, not copied from docs.
+
+## What `br` is
+
+An issue tracker that lives in the repo. Two storage layers:
+
+- `.beads/beads.db` — SQLite, the source of truth while you work. **Gitignored.**
+- `.beads/issues.jsonl` — plain-text export, one JSON object per issue. **Versioned.**
+
+So teammates and future sessions read the JSONL; the DB is a local cache rebuilt
+from it. `br` never runs git or jj itself — it only writes files.
+
+Tracked files in `.beads/`: `issues.jsonl`, `config.yaml`, `metadata.json`,
+`.gitignore`. Everything else (db, wal, locks) is ignored.
+
+This repo's issue prefix is `foooz`, so IDs look like `foooz-o4u`.
+
+## Auto-flush: you usually do NOT need `br sync`
+
+Every mutating command (`create`, `update`, `close`, `delete`) exports the JSONL
+automatically unless you pass `--no-auto-flush`. Confirmed empirically:
+`br create` grew `issues.jsonl` from 0 to 342 bytes with no sync command, and
+after `br close` `br sync --status` reported `Status: In sync`.
+
+`br sync --flush-only` is therefore a **safety net**, not a required step. Run
+`br sync --status` when unsure; flush only if it reports dirty issues.
+
+## Command notes worth remembering
+
+| Command | Note |
+| --- | --- |
+| `br ready` | The one work-discovery entrypoint. Open, unblocked, not deferred. Do not hand-roll `br list -s open`. |
+| `br update <id> --claim` | Atomic: sets `assignee=actor` **and** `status=in_progress` in one call. Shorter than `--status=in_progress`. |
+| `br update <id> -s closed` | **Refused.** Terminal states must go through `br close` so close-policy and dependency rewiring run. |
+| `br close <id> --reason="..."` | Reason should carry proof, not "done". Accepts multiple IDs. |
+| `br delete <id> --hard` | Deletes and prunes the tombstone from JSONL immediately. Without `--hard` a tombstone line lingers. |
+| `br q "title"` | Quick capture; prints only the new ID. Good for "found a thing, keep going". |
+| `br robot-docs guide` | Official short agent guide, printed from the binary. Re-read it when `br` upgrades. |
+| `br --json` | Any command. Use it when parsing. |
+
+Priorities are numbers: `0`=critical .. `4`=backlog. Types: task, bug, feature,
+epic, chore, docs, question.
+
+## How `br` and `jj` fit together
+
+`jj` has no staging area — every edit in the working copy is already inside the
+working commit `@`. That single fact drives the ordering:
+
+1. Because `br close` writes `.beads/issues.jsonl` immediately, closing an issue
+   **before** you fold `@` into its parent puts the issue state and the code that
+   satisfies it in the *same* commit.
+2. Close it after squashing and the JSONL change dangles alone in the new empty
+   `@`, so the commit that "did the work" does not record that the work is done.
+
+Per-task loop (also written into `AGENTS.md`):
+
+```bash
+br ready                                    # pick work
+br update <id> --claim                      # assignee + in_progress, atomic
+jj log                                      # @ should be the only unnamed commit
+jj new                                      # fresh working commit for this task
+# ... edit code, `odin build .` ...
+br close <id> --reason="<proof>"            # BEFORE squash; JSONL lands in @
+jj squash --use-destination-message         # fold @ into parent, no editor popup
+jj describe -r @- -m ":hammer: short summary"
+jj log                                      # @ empty + unnamed = clean slate
+```
+
+`--use-destination-message` matters because `jj squash` opens an interactive
+editor when *both* commits already have descriptions. Since we describe the
+parent separately right after, taking the destination's message silently is the
+non-blocking choice.
+
+`jj bookmark set main -r @-` then `jj git push` publishes. In `jj` a bookmark is
+not dragged along by new commits the way a git branch is, so it must be moved
+explicitly.
+
+## Division of labour: context notes vs beads
+
+Agreed 2026-08-04. Two homes, no overlap:
+
+- `.cursor/context/*.md` — **understanding**. The scope of an MVP or feature, the
+  ubiquitous language, the decisions we settled on, how the system works. One
+  note per feature, written to teach. No task lists, no TODOs, no "next steps".
+- beads — **work**. Every actionable item, no exceptions.
+
+`2026-07-22-project-baseline.md` originally carried "Notes for next work" and
+"Suggested first cleanup targets". All of it turned out to be done (`grep`
+confirms the unused `log` proc and the `projectile_pos` binding no longer exist),
+so the sections were removed rather than migrated, and beads starts empty.
+
+### Status vocabulary
+
+We use the canonical `open` → `in_progress` → `closed`.
+
+`open` is "todo", `in_progress` is "doing". `br update <id> -s todo` and
+`-s doing` are *accepted* by the CLI — verified, no error — but `br ready`
+resolves readiness from `status=open` only, so a `todo` issue silently drops out
+of work discovery. Widening it would mean adding
+`workflow.status_groups.ready: [open, todo]` to `.beads/policy.yaml`; we chose
+the zero-config path instead, which also keeps `br update --claim` correct since
+that flag hardcodes `in_progress`.
+
+## AGENTS.md hazard
+
+The beads section of `AGENTS.md` sits between the HTML comments
+`<!-- br-agent-instructions-v1 -->` and `<!-- end-br-agent-instructions -->`.
+`br agents --update` rewrites **everything between those markers**.
+
+So all repo-specific jj instructions live *below* the end marker. Never put
+custom content inside the block, it will be silently overwritten on upgrade.

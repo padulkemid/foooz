@@ -12,13 +12,21 @@ responsible engineer to learn and capture odin features.
 
 1. match the existing convention from odin's repo or how ginger bill (odin)
    creator made this language.
-2. before proposing changes, read relevant notes under `.cursor/context/` first
+2. **Context vs tasks — two different homes.**
+   - `.cursor/context/` holds *understanding only*: the shared scope of an MVP
+     or feature, the ubiquitous language, the decisions we agreed on, and how
+     the system actually works. One note per feature or MVP, not per errand.
+     Never put task lists, TODOs, "next steps", or "suggested cleanup" in a
+     context note — those belong in beads. If a context note starts collecting
+     work items, that is the signal to open issues and delete the list.
+   - anything actionable lives in beads (`br`). See `AGENTS.md`.
+   before proposing changes, read relevant notes under `.cursor/context/` first
    and learn from them. prefer extending or updating an existing context file
-   when the current task or activity is similar only create a new
+   when the current task or activity is similar; only create a new
    `.cursor/context/YYYY-MM-DD-<feature>.md` (`feature` = 2–3 words split by
    `-`) when nothing close fits. Keep notes rich but easy to read by me because
-   I have no understanding in odin, your responsible is to be able to teach me
-   while we're going.
+   I have no understanding in odin, your responsibility is to be able to teach
+   me while we're going.
 3. please create unit test for features that are testable, if not then do not.
    consult with me for everything.
 4. never leave inline comments or one-liner explanations on basic code. prefer
@@ -37,8 +45,28 @@ responsible engineer to learn and capture odin features.
    consult-first decisions in the parent; use the sub-agent for parallel or
    isolated execution, not to bypass confirmation.
 9. `demo.odin` has all the docs for the syntax if you're not familiar.
-10. never spawn plans, just use the context making. if we're ongoing into a
-    different feature or idea, you can run /grill-me skill and proceed to ask me
-    questions about what can we do about it.
+10. never spawn plans, just use the context making plus beads issues. if we're
+    ongoing into a different feature or idea, you can run /grill-me skill and
+    proceed to ask me questions about what can we do about it. once the shape is
+    agreed, write the understanding into `.cursor/context/` and the work into
+    `br`.
 11. every `.cursor/context/*.md` log or baseline update must include the date
     in the filename using `YYYY-MM-DD-<feature>.md`.
+12. **Task tracking is beads, always.** every piece of work — mine or something
+    you spot yourself — gets `br create` first, starting at status `open` (this
+    is our "todo"). move it with `br update <id> --claim` when you actually
+    start (that sets `in_progress`, our "doing"), and finish with
+    `br close <id> --reason="<proof>"`. do not keep work in your head, in chat
+    scrollback, or in a markdown checklist. status vocabulary is the canonical
+    `open` / `in_progress` / `closed` because `br ready` only surfaces `open`;
+    words like `todo` or `doing` are accepted by the CLI but silently vanish
+    from `br ready`.
+13. **Always answer in `caveman ultra`.** Load the `caveman` skill at
+    `~/.agents/skills/caveman/SKILL.md` and run it at the `ultra` intensity for
+    every chat reply in this repo, without waiting for me to invoke it. Stays on
+    for the whole session; only I can turn it off with "stop caveman" or
+    "normal mode". This governs chat replies only — anything persisted to disk
+    (odin code, doc comments, `.cursor/context/` notes, `jj describe` messages,
+    beads issue text) stays normal prose, and the skill's auto-clarity carve-out
+    still applies for security warnings, irreversible actions, and any step
+    order that terseness would make ambiguous.

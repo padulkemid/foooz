@@ -45,16 +45,8 @@
 - Main loop:
   - `for !rl.WindowShouldClose() { game(&state) }`
 
-## Notes for next work
+## Status
 
-- `main.odin` includes debug prints and a `log` proc that is currently unused.
-- `register_input` binds `projectile_pos := state.projectiles` but does not use it.
-- Projectile spawn offset is hardcoded (`+10`, `+10`) instead of deriving from rectangle/projectile size constants.
-- `projectile_system` updates after drawing, so motion appears one frame behind rendered position (small but notable if we polish feel).
-
-## Suggested first cleanup targets
-
-1. Remove dead code/debug output and keep one consistent logging approach.
-2. Normalize formatting/indentation to one style across files.
-3. Extract projectile spawn origin from existing constants.
-4. Decide update/draw ordering rule and keep it consistent.
+This is a historical snapshot of the July 2026 baseline, kept for context only.
+The cleanup items it originally listed are all done. Actionable work now lives in
+beads (`br ready`), never in this file.
