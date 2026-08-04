@@ -27,6 +27,12 @@ stacks on top of the shared world scroll, so an enemy can fall faster than the
 world or climb against it.
 _Avoid_: bouncing enemy, chasing enemy, clamped enemy
 
+**Pause screen**:
+A screen over a live run that offers Continue or Quit to Menu. The `Game_State`
+stays in `App_State.game` untouched; Continue just switches `screen` back to
+Playing. There is no separate save copy.
+_Avoid_: deep-copy save slot, freeze-frame render requirement
+
 ## Decisions
 
 - Boot goes to the Main Menu, not straight into gameplay.
@@ -34,8 +40,13 @@ _Avoid_: bouncing enemy, chasing enemy, clamped enemy
 - Navigation is W/S or UP/DOWN; confirm is SPACE or ENTER.
 - Arrow keys become an exact mirror of WASD for the red block too, both mappings
   active at the same time.
-- Quit works by returning `Menu_Action.Quit` and breaking the main loop, so
-  `defer rl.CloseWindow()` and every `defer delete` in `main` still run.
+- Quit from the menu (or ESC on the menu) returns from `main` so
+  `defer rl.CloseWindow()` and every `defer delete` still run.
+- `rl.SetExitKey(.KEY_NULL)` disables raylib's default "ESC closes the window".
+  Window X / OS close still ends the loop via `WindowShouldClose`.
+- ESC while Playing opens Pause. ESC while Paused resumes (same as Continue).
+- Quit from Pause returns to the Main Menu and runs `reset_game` (fresh run).
+- Continue leaves `Game_State` exactly as it was when ESC was pressed.
 - Start Game always resets to a fresh run: score, frame, and shot cooldown to
   zero, entity arrays cleared, player back to centre.
 - Enemy direction and speed are randomised per enemy at spawn on each axis

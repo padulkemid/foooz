@@ -5,6 +5,7 @@ import rl "vendor:raylib"
 Screen :: enum {
 	Menu,
 	Playing,
+	Pause,
 }
 
 Menu_Option :: enum {
@@ -18,38 +19,92 @@ Menu_Action :: enum {
 	Quit,
 }
 
-// Wraps gameplay instead of extending it, so `Game_State` stays purely gameplay
-// data and carries no screen or quit bookkeeping.
-App_State :: struct {
-	screen:    Screen,
-	selection: Menu_Option,
-	game:      Game_State,
+Pause_Option :: enum {
+	Continue,
+	Quit,
 }
 
-// Steps the highlighted option by `delta`, wrapping around both ends.
-// Written against `len(Menu_Option)` so a third entry needs no new logic here.
+Pause_Action :: enum {
+	None,
+	Continue,
+	Quit,
+}
+
+// Wraps gameplay instead of extending it, so `Game_State` stays purely gameplay
+// data and carries no screen or quit bookkeeping. Pause keeps `game` untouched;
+// that is how the run resumes exactly where it left off.
+App_State :: struct {
+	screen:          Screen,
+	selection:       Menu_Option,
+	pause_selection: Pause_Option,
+	game:            Game_State,
+}
+
+// Steps any enum option by `delta`, wrapping around both ends.
 // Odin's `%` keeps the sign of the left operand, so the result is folded twice:
 // once to land inside the range, once to force it positive for any `delta`.
-next_option :: proc(current: Menu_Option, delta: int) -> Menu_Option {
-	count := len(Menu_Option)
-	return Menu_Option(((int(current) + delta) % count + count) % count)
+next_option :: proc(current: $E, delta: int) -> E {
+	count := len(E)
+	return E(((int(current) + delta) % count + count) % count)
+}
+
+confirm_pressed :: proc() -> bool {
+	return rl.IsKeyPressed(.SPACE) || rl.IsKeyPressed(.ENTER)
+}
+
+move_selection_down :: proc() -> bool {
+	return rl.IsKeyPressed(.S) || rl.IsKeyPressed(.DOWN)
+}
+
+move_selection_up :: proc() -> bool {
+	return rl.IsKeyPressed(.W) || rl.IsKeyPressed(.UP)
 }
 
 // Reads menu navigation for one frame and reports the confirmed action.
-// Returns `.None` while the player is still choosing.
+// ESC on the menu is Quit — same outcome as choosing the Quit option.
 menu_control :: proc(app: ^App_State) -> Menu_Action {
-	if rl.IsKeyPressed(.S) || rl.IsKeyPressed(.DOWN) {
+	if rl.IsKeyPressed(.ESCAPE) {
+		return .Quit
+	}
+
+	if move_selection_down() {
 		app.selection = next_option(app.selection, 1)
 	}
 
-	if rl.IsKeyPressed(.W) || rl.IsKeyPressed(.UP) {
+	if move_selection_up() {
 		app.selection = next_option(app.selection, -1)
 	}
 
-	if rl.IsKeyPressed(.SPACE) || rl.IsKeyPressed(.ENTER) {
+	if confirm_pressed() {
 		switch app.selection {
 		case .Start:
 			return .Start
+		case .Quit:
+			return .Quit
+		}
+	}
+
+	return .None
+}
+
+// Reads pause navigation. ESC resumes, matching Continue.
+pause_control :: proc(app: ^App_State) -> Pause_Action {
+	if rl.IsKeyPressed(.ESCAPE) {
+		return .Continue
+	}
+
+	if move_selection_down() {
+		app.pause_selection = next_option(app.pause_selection, 1)
+	}
+
+	if move_selection_up() {
+		app.pause_selection = next_option(app.pause_selection, -1)
+	}
+
+	if confirm_pressed() {
+		switch app.pause_selection {
+		case .Continue:
+			return .Continue
 		case .Quit:
 			return .Quit
 		}
@@ -66,17 +121,33 @@ draw_menu_option :: proc(label: cstring, y: i32, selected: bool) {
 	rl.DrawText(label, x, y, UI_FONT_MENU, color)
 }
 
+draw_centered_title :: proc(label: cstring) {
+	x := (SCREEN_WIDTH - rl.MeasureText(label, UI_FONT_TITLE)) / 2
+	rl.DrawText(label, x, MENU_TITLE_Y, UI_FONT_TITLE, rl.BLACK)
+}
+
+draw_screen_hints :: proc(hint, esc_hint: cstring) {
+	hint_x := (SCREEN_WIDTH - rl.MeasureText(hint, UI_FONT_SMALL)) / 2
+	esc_x := (SCREEN_WIDTH - rl.MeasureText(esc_hint, UI_FONT_SMALL)) / 2
+
+	rl.DrawText(hint, hint_x, MENU_HINT_Y, UI_FONT_SMALL, rl.DARKGRAY)
+	rl.DrawText(esc_hint, esc_x, MENU_HINT_Y + 18, UI_FONT_SMALL, rl.DARKGRAY)
+	rl.DrawText(
+		VERSION_LABEL,
+		UI_PADDING,
+		SCREEN_HEIGHT - UI_FONT_SMALL - UI_PADDING,
+		UI_FONT_SMALL,
+		rl.DARKGRAY,
+	)
+}
+
 // Draws the whole menu screen and owns its complete drawing pass.
 draw_menu :: proc(app: ^App_State) {
 	rl.BeginDrawing()
 	defer rl.EndDrawing()
 
 	rl.ClearBackground(rl.SKYBLUE)
-
-	title_x := (SCREEN_WIDTH - rl.MeasureText(MENU_TITLE, UI_FONT_TITLE)) / 2
-	hint_x := (SCREEN_WIDTH - rl.MeasureText(MENU_HINT, UI_FONT_SMALL)) / 2
-
-	rl.DrawText(MENU_TITLE, title_x, MENU_TITLE_Y, UI_FONT_TITLE, rl.BLACK)
+	draw_centered_title(MENU_TITLE)
 
 	draw_menu_option(MENU_START, MENU_FIRST_OPTION_Y, app.selection == .Start)
 	draw_menu_option(
@@ -85,8 +156,30 @@ draw_menu :: proc(app: ^App_State) {
 		app.selection == .Quit,
 	)
 
-	rl.DrawText(MENU_HINT, hint_x, MENU_HINT_Y, UI_FONT_SMALL, rl.DARKGRAY)
-	rl.DrawText(VERSION_LABEL, UI_PADDING, SCREEN_HEIGHT - UI_FONT_SMALL - UI_PADDING, UI_FONT_SMALL, rl.DARKGRAY)
+	draw_screen_hints(MENU_HINT, MENU_ESC_HINT)
+}
+
+// Draws the pause screen. The live `Game_State` is not drawn here and is not
+// modified — preserving it in `App_State.game` is what makes Continue resume.
+draw_pause :: proc(app: ^App_State) {
+	rl.BeginDrawing()
+	defer rl.EndDrawing()
+
+	rl.ClearBackground(rl.SKYBLUE)
+	draw_centered_title(PAUSE_TITLE)
+
+	draw_menu_option(
+		PAUSE_CONTINUE,
+		MENU_FIRST_OPTION_Y,
+		app.pause_selection == .Continue,
+	)
+	draw_menu_option(
+		PAUSE_QUIT,
+		MENU_FIRST_OPTION_Y + MENU_OPTION_GAP,
+		app.pause_selection == .Quit,
+	)
+
+	draw_screen_hints(PAUSE_HINT, PAUSE_ESC_HINT)
 }
 
 // Runs one full menu frame: navigation first, then drawing.
@@ -95,6 +188,27 @@ menu_screen :: proc(app: ^App_State) -> Menu_Action {
 	draw_menu(app)
 
 	return action
+}
+
+// Runs one full pause frame. Returns Continue / Quit / None.
+pause_screen :: proc(app: ^App_State) -> Pause_Action {
+	action := pause_control(app)
+	draw_pause(app)
+
+	return action
+}
+
+// Switches into pause without touching gameplay state, so the run is intact.
+enter_pause :: proc(app: ^App_State) {
+	app.pause_selection = .Continue
+	app.screen = .Pause
+}
+
+// Leaves pause and returns to the main menu with a fresh run ready.
+quit_to_menu :: proc(app: ^App_State) {
+	reset_game(&app.game)
+	app.selection = .Start
+	app.screen = .Menu
 }
 
 // Returns gameplay to a fresh run so every Start Game begins identically.

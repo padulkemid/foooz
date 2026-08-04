@@ -11,6 +11,13 @@ MENU_TITLE :: "foooz"
 MENU_START :: "Start Game"
 MENU_QUIT :: "Quit"
 MENU_HINT :: "W/S or UP/DOWN to select, SPACE or ENTER to confirm"
+MENU_ESC_HINT :: "ESC to quit"
+
+PAUSE_TITLE :: "Paused"
+PAUSE_CONTINUE :: "Continue"
+PAUSE_QUIT :: "Quit to Menu"
+PAUSE_HINT :: "W/S or UP/DOWN to select, SPACE or ENTER to confirm"
+PAUSE_ESC_HINT :: "ESC to continue"
 
 
 FPS :: 60

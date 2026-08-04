@@ -4,17 +4,16 @@ import "core:testing"
 
 @(test)
 next_option_wraps_forward :: proc(t: ^testing.T) {
-	testing.expect_value(t, next_option(.Start, 1), Menu_Option.Quit)
-	testing.expect_value(t, next_option(.Quit, 1), Menu_Option.Start)
+	testing.expect_value(t, next_option(Menu_Option.Start, 1), Menu_Option.Quit)
+	testing.expect_value(t, next_option(Menu_Option.Quit, 1), Menu_Option.Start)
 }
 
-// Negative deltas are the reason `next_option` adds `count` before the modulo:
-// Odin's `%` keeps the sign of the left operand, so a bare `-1` would index out
-// of range.
+// Negative deltas are the reason `next_option` folds with `+ count` before the
+// final modulo: Odin's `%` keeps the sign of the left operand.
 @(test)
 next_option_wraps_backward :: proc(t: ^testing.T) {
-	testing.expect_value(t, next_option(.Quit, -1), Menu_Option.Start)
-	testing.expect_value(t, next_option(.Start, -1), Menu_Option.Quit)
+	testing.expect_value(t, next_option(Menu_Option.Quit, -1), Menu_Option.Start)
+	testing.expect_value(t, next_option(Menu_Option.Start, -1), Menu_Option.Quit)
 }
 
 @(test)
@@ -22,7 +21,7 @@ next_option_stays_in_range :: proc(t: ^testing.T) {
 	count := len(Menu_Option)
 
 	for delta in -4 ..= 4 {
-		result := int(next_option(.Start, delta))
+		result := int(next_option(Menu_Option.Start, delta))
 
 		testing.expectf(
 			t,
@@ -32,6 +31,12 @@ next_option_stays_in_range :: proc(t: ^testing.T) {
 			result,
 		)
 	}
+}
+
+@(test)
+next_option_works_for_pause_enum :: proc(t: ^testing.T) {
+	testing.expect_value(t, next_option(Pause_Option.Continue, 1), Pause_Option.Quit)
+	testing.expect_value(t, next_option(Pause_Option.Quit, 1), Pause_Option.Continue)
 }
 
 @(test)

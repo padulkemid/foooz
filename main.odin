@@ -13,12 +13,17 @@ main :: proc() {
 	rl.InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, WINDOW_TITLE)
 	defer rl.CloseWindow()
 
+	// ESC is owned by the screen layer (quit on menu, pause while playing).
+	// Without this, raylib treats ESC as WindowShouldClose and the process exits.
+	rl.SetExitKey(.KEY_NULL)
+
 	desktop_info()
 	rl.SetTargetFPS(FPS)
 
 	app := App_State {
 		screen = .Menu,
 		selection = .Start,
+		pause_selection = .Continue,
 		game = Game_State {
 			projectiles = make([dynamic]Projectile),
 			enemies = make([dynamic]Enemy),
@@ -49,7 +54,24 @@ main :: proc() {
 			}
 
 		case .Playing:
-			game(&app.game)
+			// Do not run pause_control on this same frame: IsKeyPressed(.ESCAPE) is
+			// still true and would immediately resume. Draw the pause once, then let
+			// the next frame own input.
+			if rl.IsKeyPressed(.ESCAPE) {
+				enter_pause(&app)
+				draw_pause(&app)
+			} else {
+				game(&app.game)
+			}
+
+		case .Pause:
+			switch pause_screen(&app) {
+			case .Continue:
+				app.screen = .Playing
+			case .Quit:
+				quit_to_menu(&app)
+			case .None:
+			}
 		}
 	}
 }
