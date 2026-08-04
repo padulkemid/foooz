@@ -211,6 +211,43 @@ quit_to_menu :: proc(app: ^App_State) {
 	app.screen = .Menu
 }
 
+// Runs one menu frame. Returns true when the process should exit.
+run_menu_frame :: proc(app: ^App_State) -> bool {
+	switch menu_screen(app) {
+	case .Start:
+		reset_game(&app.game)
+		app.screen = .Playing
+	case .Quit:
+		return true
+	case .None:
+	}
+
+	return false
+}
+
+// Runs one playing frame. ESC enters pause without consuming the key a second
+// time on this frame (that would immediately resume).
+run_playing_frame :: proc(app: ^App_State) {
+	if rl.IsKeyPressed(.ESCAPE) {
+		enter_pause(app)
+		draw_pause(app)
+		return
+	}
+
+	game(&app.game)
+}
+
+// Runs one pause frame: Continue resumes, Quit returns to the main menu.
+run_pause_frame :: proc(app: ^App_State) {
+	switch pause_screen(app) {
+	case .Continue:
+		app.screen = .Playing
+	case .Quit:
+		quit_to_menu(app)
+	case .None:
+	}
+}
+
 // Returns gameplay to a fresh run so every Start Game begins identically.
 // Reuses the existing allocations by clearing rather than reallocating.
 reset_game :: proc(state: ^Game_State) {

@@ -44,34 +44,13 @@ main :: proc() {
 	for !rl.WindowShouldClose() {
 		switch app.screen {
 		case .Menu:
-			switch menu_screen(&app) {
-			case .Start:
-				reset_game(&app.game)
-				app.screen = .Playing
-			case .Quit:
+			if run_menu_frame(&app) {
 				return
-			case .None:
 			}
-
 		case .Playing:
-			// Do not run pause_control on this same frame: IsKeyPressed(.ESCAPE) is
-			// still true and would immediately resume. Draw the pause once, then let
-			// the next frame own input.
-			if rl.IsKeyPressed(.ESCAPE) {
-				enter_pause(&app)
-				draw_pause(&app)
-			} else {
-				game(&app.game)
-			}
-
+			run_playing_frame(&app)
 		case .Pause:
-			switch pause_screen(&app) {
-			case .Continue:
-				app.screen = .Playing
-			case .Quit:
-				quit_to_menu(&app)
-			case .None:
-			}
+			run_pause_frame(&app)
 		}
 	}
 }
