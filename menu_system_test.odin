@@ -39,14 +39,14 @@ reset_game_clears_everything :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	append(&state.projectiles, Projectile{pos = Position{x = 1, y = 2}})
-	append(&state.enemies, Enemy{pos = Position{x = 3, y = 4}})
-	append(&state.clouds, Cloud{pos = Position{x = 5, y = 6}, width = 10, height = 10})
-	append(&state.hits, Hit_Effect{pos = Position{x = 7, y = 8}, ttl = 5})
+	append(&state.projectiles, test_projectile(Position{x = 1, y = 2}))
+	append(&state.enemies, test_enemy(Position{x = 3, y = 4}))
+	append(&state.clouds, test_cloud(Position{x = 5, y = 6}))
+	append(&state.hits, test_hit(Position{x = 7, y = 8}, 5))
 	state.score = 999
 	state.frame = 4321
 	state.shot_cd = 3
-	state.player = Position{x = 0, y = 0}
+	state.player = TEST_POS_ORIGIN
 
 	reset_game(&state)
 

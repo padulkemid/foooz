@@ -2,6 +2,25 @@ package main
 
 import "core:testing"
 
+// Shared fixtures for the suite. Named once so tests do not reinvent the same
+// coordinates, and so retuning a fixture updates every case that depends on it.
+TEST_POS_ORIGIN :: Position{x = 0, y = 0}
+TEST_POS_ON_SCREEN :: Position{x = 100, y = 100}
+TEST_POS_INSIDE :: Position{x = 200, y = 150}
+TEST_POS_FAR :: Position{x = 500, y = 400}
+TEST_POS_OFF_TOP_LEFT :: Position{x = -100, y = -100}
+TEST_POS_OFF_BOTTOM_RIGHT :: Position {
+	x = SCREEN_WIDTH + 100,
+	y = SCREEN_HEIGHT + 100,
+}
+TEST_POS_OFF_BOTTOM :: Position{x = 100, y = SCREEN_HEIGHT + 1}
+TEST_POS_OFF_TOP :: Position{x = 100, y = -ENEMY_HEIGHT - 1}
+TEST_POS_OFF_LEFT :: Position{x = -ENEMY_WIDTH - 1, y = 100}
+TEST_POS_OFF_RIGHT :: Position{x = SCREEN_WIDTH + 1, y = 100}
+TEST_POS_HIT_OVERLAP :: Position{x = 110, y = 110}
+TEST_DRIFT_VEL_X :: f32(-1.5)
+TEST_DRIFT_VEL_Y :: f32(0.5)
+
 // Builds an empty gameplay state with its own allocations, so no test depends on
 // another. Every caller must `delete_test_state` when finished.
 make_test_state :: proc() -> Game_State {
@@ -19,6 +38,26 @@ delete_test_state :: proc(state: ^Game_State) {
 	delete(state.enemies)
 	delete(state.clouds)
 	delete(state.hits)
+}
+
+// Builds an enemy at `pos` with optional drift. Defaults leave it stationary.
+test_enemy :: proc(pos: Position, vel_x: f32 = 0, vel_y: f32 = 0) -> Enemy {
+	return Enemy{pos = pos, vel_x = vel_x, vel_y = vel_y}
+}
+
+// Builds a projectile at `pos`.
+test_projectile :: proc(pos: Position) -> Projectile {
+	return Projectile{pos = pos}
+}
+
+// Builds a visual-only cloud at `pos` with a fixed small size.
+test_cloud :: proc(pos: Position) -> Cloud {
+	return Cloud{pos = pos, width = 30, height = 20}
+}
+
+// Builds a hit effect at `pos` with the given remaining lifetime.
+test_hit :: proc(pos: Position, ttl: i32) -> Hit_Effect {
+	return Hit_Effect{pos = pos, ttl = ttl}
 }
 
 @(test)
@@ -55,8 +94,8 @@ projectile_hit_removes_both_and_scores :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	append(&state.enemies, Enemy{pos = Position{x = 100, y = 100}})
-	append(&state.projectiles, Projectile{pos = Position{x = 110, y = 110}})
+	append(&state.enemies, test_enemy(TEST_POS_ON_SCREEN))
+	append(&state.projectiles, test_projectile(TEST_POS_HIT_OVERLAP))
 
 	projectile_enemy_hits(&state)
 
@@ -72,9 +111,9 @@ projectile_hit_consumes_one_enemy :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	append(&state.enemies, Enemy{pos = Position{x = 100, y = 100}})
-	append(&state.enemies, Enemy{pos = Position{x = 105, y = 100}})
-	append(&state.projectiles, Projectile{pos = Position{x = 110, y = 110}})
+	append(&state.enemies, test_enemy(TEST_POS_ON_SCREEN))
+	append(&state.enemies, test_enemy(Position{x = 105, y = 100}))
+	append(&state.projectiles, test_projectile(TEST_POS_HIT_OVERLAP))
 
 	projectile_enemy_hits(&state)
 
@@ -87,8 +126,8 @@ projectile_miss_changes_nothing :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	append(&state.enemies, Enemy{pos = Position{x = 0, y = 0}})
-	append(&state.projectiles, Projectile{pos = Position{x = 500, y = 400}})
+	append(&state.enemies, test_enemy(TEST_POS_ORIGIN))
+	append(&state.projectiles, test_projectile(TEST_POS_FAR))
 
 	projectile_enemy_hits(&state)
 

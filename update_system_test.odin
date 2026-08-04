@@ -32,12 +32,12 @@ clamp_player_holds_every_edge :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	state.player = Position{x = -100, y = -100}
+	state.player = TEST_POS_OFF_TOP_LEFT
 	clamp_player(&state)
 	testing.expect_value(t, state.player.x, 0)
 	testing.expect_value(t, state.player.y, 0)
 
-	state.player = Position{x = SCREEN_WIDTH + 100, y = SCREEN_HEIGHT + 100}
+	state.player = TEST_POS_OFF_BOTTOM_RIGHT
 	clamp_player(&state)
 	testing.expect_value(t, state.player.x, f32(SCREEN_WIDTH - RECT_WIDTH))
 	testing.expect_value(t, state.player.y, f32(SCREEN_HEIGHT - RECT_HEIGHT))
@@ -48,11 +48,11 @@ clamp_player_leaves_inside_alone :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	state.player = Position{x = 200, y = 150}
+	state.player = TEST_POS_INSIDE
 	clamp_player(&state)
 
-	testing.expect_value(t, state.player.x, 200)
-	testing.expect_value(t, state.player.y, 150)
+	testing.expect_value(t, state.player.x, TEST_POS_INSIDE.x)
+	testing.expect_value(t, state.player.y, TEST_POS_INSIDE.y)
 }
 
 @(test)
@@ -60,13 +60,14 @@ projectiles_rise_and_expire :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	append(&state.projectiles, Projectile{pos = Position{x = 10, y = 300}})
-	append(&state.projectiles, Projectile{pos = Position{x = 20, y = -PROJECTILE_HEIGHT}})
+	alive_y: f32 = 300
+	append(&state.projectiles, test_projectile(Position{x = 10, y = alive_y}))
+	append(&state.projectiles, test_projectile(Position{x = 20, y = -PROJECTILE_HEIGHT}))
 
 	projectile_system(&state)
 
 	testing.expect_value(t, len(state.projectiles), 1)
-	testing.expect_value(t, state.projectiles[0].pos.y, f32(300 - PROJECTILE_SPEED))
+	testing.expect_value(t, state.projectiles[0].pos.y, alive_y - PROJECTILE_SPEED)
 }
 
 @(test)
@@ -74,16 +75,12 @@ enemy_drift_moves_both_axes :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	append(&state.enemies, Enemy{
-		pos   = Position{x = 100, y = 100},
-		vel_x = -1.5,
-		vel_y = 0.5,
-	})
+	append(&state.enemies, test_enemy(TEST_POS_ON_SCREEN, TEST_DRIFT_VEL_X, TEST_DRIFT_VEL_Y))
 
 	enemy_drift(&state)
 
-	testing.expect_value(t, state.enemies[0].pos.x, 98.5)
-	testing.expect_value(t, state.enemies[0].pos.y, 100.5)
+	testing.expect_value(t, state.enemies[0].pos.x, TEST_POS_ON_SCREEN.x + TEST_DRIFT_VEL_X)
+	testing.expect_value(t, state.enemies[0].pos.y, TEST_POS_ON_SCREEN.y + TEST_DRIFT_VEL_Y)
 }
 
 // Sub-pixel speeds are the whole reason `Position` is `f32`, so the drawn
@@ -103,21 +100,25 @@ random_drift_stays_inside_band :: proc(t: ^testing.T) {
 	}
 }
 
+// Five enemies on purpose: one past each screen edge, plus one still on screen.
+// After cleanup only the on-screen survivor must remain — that is how we know
+// every edge path fired and nothing over-deleted.
 @(test)
 enemy_cleanup_reaps_all_four_edges :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	append(&state.enemies, Enemy{pos = Position{x = 100, y = SCREEN_HEIGHT + 1}})
-	append(&state.enemies, Enemy{pos = Position{x = 100, y = -ENEMY_HEIGHT - 1}})
-	append(&state.enemies, Enemy{pos = Position{x = -ENEMY_WIDTH - 1, y = 100}})
-	append(&state.enemies, Enemy{pos = Position{x = SCREEN_WIDTH + 1, y = 100}})
-	append(&state.enemies, Enemy{pos = Position{x = 100, y = 100}})
+	append(&state.enemies, test_enemy(TEST_POS_OFF_BOTTOM))
+	append(&state.enemies, test_enemy(TEST_POS_OFF_TOP))
+	append(&state.enemies, test_enemy(TEST_POS_OFF_LEFT))
+	append(&state.enemies, test_enemy(TEST_POS_OFF_RIGHT))
+	append(&state.enemies, test_enemy(TEST_POS_ON_SCREEN))
 
 	enemy_cleanup(&state)
 
 	testing.expect_value(t, len(state.enemies), 1)
-	testing.expect_value(t, state.enemies[0].pos.x, 100)
+	testing.expect_value(t, state.enemies[0].pos.x, TEST_POS_ON_SCREEN.x)
+	testing.expect_value(t, state.enemies[0].pos.y, TEST_POS_ON_SCREEN.y)
 }
 
 @(test)
@@ -125,16 +126,8 @@ cloud_cleanup_reaps_below_screen :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	append(&state.clouds, Cloud{
-		pos    = Position{x = 10, y = SCREEN_HEIGHT + 40},
-		width  = 30,
-		height = 20,
-	})
-	append(&state.clouds, Cloud{
-		pos    = Position{x = 10, y = 100},
-		width  = 30,
-		height = 20,
-	})
+	append(&state.clouds, test_cloud(Position{x = 10, y = SCREEN_HEIGHT + 40}))
+	append(&state.clouds, test_cloud(Position{x = 10, y = 100}))
 
 	cloud_cleanup(&state)
 
@@ -146,8 +139,8 @@ hit_cleanup_expires_effects :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	append(&state.hits, Hit_Effect{pos = Position{x = 1, y = 1}, ttl = 1})
-	append(&state.hits, Hit_Effect{pos = Position{x = 2, y = 2}, ttl = 5})
+	append(&state.hits, test_hit(Position{x = 1, y = 1}, 1))
+	append(&state.hits, test_hit(Position{x = 2, y = 2}, 5))
 
 	hit_cleanup(&state)
 
@@ -160,11 +153,11 @@ world_scroll_shifts_every_entity :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	state.player = Position{x = 0, y = 0}
-	append(&state.projectiles, Projectile{pos = Position{x = 0, y = 0}})
-	append(&state.enemies, Enemy{pos = Position{x = 0, y = 0}})
-	append(&state.clouds, Cloud{pos = Position{x = 0, y = 0}, width = 10, height = 10})
-	append(&state.hits, Hit_Effect{pos = Position{x = 0, y = 0}, ttl = 3})
+	state.player = TEST_POS_ORIGIN
+	append(&state.projectiles, test_projectile(TEST_POS_ORIGIN))
+	append(&state.enemies, test_enemy(TEST_POS_ORIGIN))
+	append(&state.clouds, test_cloud(TEST_POS_ORIGIN))
+	append(&state.hits, test_hit(TEST_POS_ORIGIN, 3))
 
 	apply_world_scroll(&state)
 
