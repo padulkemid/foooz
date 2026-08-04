@@ -16,32 +16,40 @@ main :: proc() {
 	desktop_info()
 	rl.SetTargetFPS(FPS)
 
-	start := Position {
-		x = (SCREEN_WIDTH / 2) - RECT_WIDTH,
-		y = (SCREEN_HEIGHT / 2) - RECT_HEIGHT,
+	app := App_State {
+		screen = .Menu,
+		selection = .Start,
+		game = Game_State {
+			projectiles = make([dynamic]Projectile),
+			enemies = make([dynamic]Enemy),
+			clouds = make([dynamic]Cloud),
+			hits = make([dynamic]Hit_Effect),
+		},
 	}
 
-	projectiles := make([dynamic]Projectile)
-	defer delete(projectiles)
-	enemies := make([dynamic]Enemy)
-	defer delete(enemies)
-	clouds := make([dynamic]Cloud)
-	defer delete(clouds)
-	hits := make([dynamic]Hit_Effect)
-	defer delete(hits)
+	// Deferred arguments are evaluated at scope exit, so these free the arrays as
+	// they are after growth, not the headers captured at construction time.
+	defer delete(app.game.projectiles)
+	defer delete(app.game.enemies)
+	defer delete(app.game.clouds)
+	defer delete(app.game.hits)
 
-	state := Game_State {
-		player      = start,
-		projectiles = projectiles,
-		enemies     = enemies,
-		clouds      = clouds,
-		hits        = hits,
-		score       = 0,
-		frame       = 0,
-		shot_cd     = 0,
-	}
+	reset_game(&app.game)
 
 	for !rl.WindowShouldClose() {
-		game(&state)
+		switch app.screen {
+		case .Menu:
+			switch menu_screen(&app) {
+			case .Start:
+				reset_game(&app.game)
+				app.screen = .Playing
+			case .Quit:
+				return
+			case .None:
+			}
+
+		case .Playing:
+			game(&app.game)
+		}
 	}
 }

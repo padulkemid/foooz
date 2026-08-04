@@ -2,10 +2,15 @@ package main
 
 WINDOW_TITLE :: "foooz"
 VERSION_LABEL :: "v0.0.1-alpha"
-MOVT_INFO :: "WASD to move"
+MOVT_INFO :: "WASD or Arrows to move"
 PROJ_INFO :: "Hold SPACE to shoot"
 MAKER :: "foooz by padulkemid"
 SCORE :: "Score: %d"
+
+MENU_TITLE :: "foooz"
+MENU_START :: "Start Game"
+MENU_QUIT :: "Quit"
+MENU_HINT :: "W/S or UP/DOWN to select, SPACE or ENTER to confirm"
 
 
 FPS :: 60
@@ -14,6 +19,13 @@ SCREEN_HEIGHT :: 540
 
 UI_PADDING :: 12
 UI_FONT_SMALL :: 14
+UI_FONT_TITLE :: 56
+UI_FONT_MENU :: 26
+
+MENU_TITLE_Y :: 140
+MENU_FIRST_OPTION_Y :: 280
+MENU_OPTION_GAP :: 44
+MENU_HINT_Y :: 440
 
 RECT_WIDTH :: 50
 RECT_HEIGHT :: 50
