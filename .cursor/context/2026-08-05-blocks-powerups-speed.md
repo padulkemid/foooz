@@ -49,12 +49,18 @@ kept if a Violet leaves the screen unkilled.
 _Avoid_: time-only violet spawn, random every spawn roll, fixed 25-kill cadence
 
 **Spawn gate**:
-The centred corridor Blocks enter and drift inside — half the screen wide. Spawn x
-is drawn inside it, and sideways drift is always clamped to it (including while
-still above the top edge), so reaching a gate edge stops the horizontal motion and
-the Block keeps falling straight down. Blocks enter view already moving.
-_Avoid_: full-width spawns, bouncing off the gate edge, blocks exiting sideways,
-holding horizontal drift until `y >= 0`
+The centred corridor Blocks enter and drift inside — 840 of 960px. Spawn x is
+drawn inside it and sideways drift **bounces** off its edges, so a Block turns
+around and keeps sliding instead of parking on the edge. Blocks enter view already
+moving on both axes.
+_Avoid_: full-width spawns, clamping/pinning at the gate edge, blocks exiting
+sideways, holding horizontal drift until `y >= 0`
+
+**Spawn margin**:
+Extra headroom above the top edge (`BLOCK_SPAWN_MARGIN`, 80px) that a Block is
+spawned into so it glides into view. `block_cleanup`'s off-top bound must allow
+for it or a fresh spawn is reaped on its first frame.
+_Avoid_: spawning at exactly `-height` (Blocks pop into view)
 
 **Drift-band ramp**:
 Difficulty lever that raises the min/max drift speeds used when **new** Blocks
@@ -73,17 +79,27 @@ _Avoid_: rewriting living Blocks’ velocity each frame, replacing spawn denser
   full horizontal drift while a Block was still clipped above the top edge, let
   Violets slide out of bounds unseen and wipe the player's progress — so after the
   first Violet none ever appeared again.
-- **Revised 2026-08-05:** Blocks spawn inside a centred 480px gate and their
-  horizontal drift is always clamped to it, including above the top edge. Entry
-  no longer holds sideways motion — that felt like early stopping. Clamp, not
-  bounce. Falling off the bottom is still how a Block leaves.
+- **Revised 2026-08-05:** Blocks spawn inside a centred gate and their horizontal
+  drift is bounded by it, including above the top edge. Entry no longer holds
+  sideways motion — that felt like early stopping. Falling off the bottom is still
+  how a Block leaves.
 - Opening spawn interval shortened to 45 frames; base drift band raised to
-  1.0–2.5; min net fall speed raised to 1.0 so early Blocks feel alive on entry.
-- **Revised 2026-08-05 (bug fix):** upward `vel_y` is clamped so world scroll plus
-  drift always descends at least `BLOCK_MIN_FALL_SPEED`. Rolling `vel_y` freely
-  in a band wider than the scroll speed let Blocks hover or climb, and a hovering
-  Violet never left the screen — which kept `violet_alive` true and stopped every
-  later Violet from spawning.
+  1.0–2.5.
+- **Revised 2026-08-05 (fluid motion pass):** three "Blocks stop moving" reports
+  traced to the same two causes, both fixed:
+  - The gate **pinned** `pos.x` at its edge, so a Block that reached one lost its
+    sideways motion permanently and looked frozen. Now it **bounces**: position
+    snaps to the edge and `vel_x` flips sign. This reverses the earlier "clamp,
+    not bounce" decision.
+  - `vel_y` was rolled with a random sign, so it fought the world scroll and left
+    Blocks crawling. Vertical drift now takes the roll's **magnitude only**, so net
+    fall is always `WORLD_SCROLL_SPEED + band` (3.0–4.5 px/frame at base). The
+    `BLOCK_MIN_FALL_SPEED` floor and `limit_upward_drift` this replaced are gone —
+    an always-downward roll needs no floor.
+  - Gate widened 480 → 840px, and spawns start `BLOCK_SPAWN_MARGIN` (80px) further
+    above the top edge so they glide in rather than pop in. `block_cleanup`'s
+    off-top bound had to grow by the same margin or every spawn was reaped
+    instantly.
 - Cadence band set to 11–26 green kills (was briefly 5–8 for debugging, earlier
   10–23, originally a fixed 25).
 - Violet death spawns one Pickup at centre. First collect adds `.Double_Shot` to

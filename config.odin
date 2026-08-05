@@ -66,15 +66,16 @@ BLOCK_VIOLET_DRIFT_BONUS :: 0.25
 BLOCK_DRIFT_SPEED_MIN :: 1.0
 BLOCK_DRIFT_SPEED_MAX :: 2.5
 
-// Blocks enter through a centred corridor instead of the whole width, and their
-// horizontal drift is clamped to it, so they stay in the play area.
-BLOCK_GATE_WIDTH :: 480
+// Blocks enter through a centred corridor instead of the whole width, and they
+// bounce off its edges, so they stay in the play area while never stopping.
+BLOCK_GATE_WIDTH :: 840
 BLOCK_GATE_LEFT :: (SCREEN_WIDTH - BLOCK_GATE_WIDTH) / 2
 BLOCK_GATE_RIGHT :: BLOCK_GATE_LEFT + BLOCK_GATE_WIDTH
 
-// Slowest a Block may descend once world scroll and its own vel_y are combined.
-// Upward drift can otherwise cancel the scroll and leave a Block hovering.
-BLOCK_MIN_FALL_SPEED :: 1.0
+// Extra headroom above the top edge so a spawn glides into view instead of
+// popping in. `block_cleanup` must allow for this before reaping off the top.
+BLOCK_SPAWN_MARGIN :: 80
+
 BLOCK_DRIFT_SIDES :: [2]f32{-1, 1}
 // `rl.GetRandomValue` only deals in integers, so drift speeds are drawn in
 // hundredths and scaled back down.

@@ -92,9 +92,10 @@ block_drift_moves_both_axes :: proc(t: ^testing.T) {
 	testing.expect_value(t, state.blocks[0].pos.y, TEST_POS_IN_GATE.y + TEST_DRIFT_VEL_Y)
 }
 
-// Locks: drift stops at both gate edges instead of carrying a Block off screen.
+// Locks: a Block reaching either gate edge turns around instead of stopping — the
+// position snaps to the edge and the sideways speed keeps its magnitude.
 @(test)
-block_drift_clamps_to_gate :: proc(t: ^testing.T) {
+block_drift_bounces_off_gate :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
@@ -106,11 +107,14 @@ block_drift_clamps_to_gate :: proc(t: ^testing.T) {
 	block_drift(&state)
 
 	testing.expect_value(t, state.blocks[0].pos.x, f32(BLOCK_GATE_LEFT))
+	testing.expect_value(t, state.blocks[0].vel_x, 2)
+
 	testing.expect_value(t, state.blocks[1].pos.x, right_limit)
+	testing.expect_value(t, state.blocks[1].vel_x, -2)
 }
 
-// Locks: a rolled velocity always descends at least BLOCK_MIN_FALL_SPEED once the
-// world scroll is added, so no Block can hover or climb.
+// Locks: vertical drift is always downward, so world scroll plus drift can never
+// cancel out into a hovering or crawling Block.
 @(test)
 spawn_velocity_always_descends :: proc(t: ^testing.T) {
 	state := make_test_state()
@@ -121,15 +125,34 @@ spawn_velocity_always_descends :: proc(t: ^testing.T) {
 
 	for _ in 0 ..< 200 {
 		_, vel_y := block_spawn_velocity(&state, .Violet)
-		fall := WORLD_SCROLL_SPEED + vel_y
 
 		testing.expectf(
 			t,
-			fall >= BLOCK_MIN_FALL_SPEED,
-			"net fall speed %f dropped below the floor",
-			fall,
+			vel_y >= state.drift_min,
+			"vertical drift %f was not downward inside the band",
+			vel_y,
 		)
 	}
+}
+
+// Locks: spawns start clear of the top edge by the margin, so `block_cleanup`
+// cannot reap them on their first frame.
+@(test)
+spawn_block_starts_above_top_edge :: proc(t: ^testing.T) {
+	state := make_test_state()
+	defer delete_test_state(&state)
+
+	state.player = Position{x = 0, y = SCREEN_HEIGHT - RECT_HEIGHT}
+	state.frame = BLOCK_SPAWN_START_FRAMES
+	spawn_block(&state)
+
+	testing.expect_value(t, len(state.blocks), 1)
+
+	block := state.blocks[0]
+	testing.expect_value(t, block.pos.y, -block_height(block.kind) - BLOCK_SPAWN_MARGIN)
+
+	block_cleanup(&state)
+	testing.expect_value(t, len(state.blocks), 1)
 }
 
 // Locks: spawns always enter through the centre gate, never the far edges.

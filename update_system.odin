@@ -107,31 +107,20 @@ boost_violet_drift :: proc(value: f32) -> f32 {
 	return value + BLOCK_VIOLET_DRIFT_BONUS
 }
 
-// Keeps upward drift from cancelling the world scroll. `vel_y` is free to be
-// negative — a Block may fall slower than the world — but never so negative that
-// the Block hovers or climbs, which also strands a Violet on screen forever and
-// blocks the next one from spawning.
-limit_upward_drift :: proc(vel_y: f32) -> f32 {
-	slowest := f32(BLOCK_MIN_FALL_SPEED - WORLD_SCROLL_SPEED)
-
-	if vel_y < slowest {
-		return slowest
-	}
-
-	return vel_y
-}
-
 // Rolls vel_x / vel_y for a new Block; Violet gets +0.25 magnitude per axis.
+// Sideways drift keeps the roll's random side, but vertical drift takes the
+// magnitude only: a negative vel_y would fight the world scroll and leave the
+// Block crawling or hovering. Net fall is therefore scroll + band, never less.
 block_spawn_velocity :: proc(state: ^Game_State, kind: Block_Kind) -> (f32, f32) {
 	vel_x := random_drift(state)
-	vel_y := random_drift(state)
+	vel_y := abs(random_drift(state))
 
 	if kind == .Violet {
 		vel_x = boost_violet_drift(vel_x)
 		vel_y = boost_violet_drift(vel_y)
 	}
 
-	return vel_x, limit_upward_drift(vel_y)
+	return vel_x, vel_y
 }
 
 // True when a Violet is already in the blocks list (max one alive).
@@ -163,8 +152,9 @@ block_spawn_kind :: proc(state: ^Game_State) -> Block_Kind {
 	return .Green
 }
 
-// Maybe spawns one drifting Block just above the top edge at a random x.
-// Retries if the roll would overlap the player. Only runs on spawn cadence.
+// Maybe spawns one drifting Block above the top edge at a random x inside the
+// gate, `BLOCK_SPAWN_MARGIN` clear of the edge so it glides into view rather than
+// popping in. Retries if the roll would overlap the player. Only runs on cadence.
 spawn_block :: proc(state: ^Game_State) {
 	interval := block_spawn_interval(state.frame)
 	if interval <= 0 || state.frame % interval != 0 {
@@ -177,7 +167,7 @@ spawn_block :: proc(state: ^Game_State) {
 
 	for _ in 0 ..< 8 {
 		x := f32(rl.GetRandomValue(BLOCK_GATE_LEFT, i32(BLOCK_GATE_RIGHT - width)))
-		y: f32 = -height
+		y := -height - BLOCK_SPAWN_MARGIN
 		spawn_rect := Rect{
 			pos    = Position{x = x, y = y},
 			width  = width,
@@ -237,48 +227,52 @@ hit_cleanup :: proc(state: ^Game_State) {
 	}
 }
 
-// Holds a Block inside the centre gate. Reaching an edge stops the sideways
-// motion — the Block keeps falling straight down from there. No bouncing.
-clamp_block_to_gate :: proc(block: ^Block) {
+// Reflects a Block off the centre gate edges: the position is pushed back to the
+// edge and `vel_x` flips sign, so the Block turns around and keeps sliding.
+// Pinning it to the edge instead (the old behaviour) killed the sideways motion
+// for good and made the Block look frozen mid-screen.
+bounce_block_off_gate :: proc(block: ^Block) {
 	right_limit := f32(BLOCK_GATE_RIGHT) - block_width(block.kind)
 
 	if block.pos.x < BLOCK_GATE_LEFT {
 		block.pos.x = BLOCK_GATE_LEFT
+		block.vel_x = abs(block.vel_x)
 	}
 
 	if block.pos.x > right_limit {
 		block.pos.x = right_limit
+		block.vel_x = -abs(block.vel_x)
 	}
 }
 
 // Applies each Block's own drift. Vertical drift stacks on top of world scroll
-// and is deliberately unbounded — falling off the bottom is intended and
+// and is deliberately unbounded downward — falling off the bottom is intended and
 // `block_cleanup` reaps them after.
 //
-// Horizontal drift always runs and is clamped to the centre gate, including while
-// the Block is still above the top edge. That way spawns enter view already
-// sliding sideways instead of looking paused, and the gate stops them wandering
-// off-screen before the player sees them.
+// Horizontal drift always runs, including while the Block is still above the top
+// edge, and bounces off the gate. Every Block is therefore in motion on both axes
+// from its first frame to its last.
 block_drift :: proc(state: ^Game_State) {
 	for &block in state.blocks {
 		block.pos.x += block.vel_x
 		block.pos.y += block.vel_y
 
-		clamp_block_to_gate(&block)
+		bounce_block_off_gate(&block)
 	}
 }
 
-// Removes Blocks that leave any screen edge. The side bounds are unreachable now
-// that drift is clamped to the centre gate; they stay as a safety net in case the
-// gate is widened or removed later. An unkilled Violet keeps the green-kill
-// progress, so the next spawn tick offers another Violet instead of making the
-// player earn the whole cadence again.
+// Removes Blocks that leave any screen edge. The top bound allows for
+// `BLOCK_SPAWN_MARGIN`, otherwise a fresh spawn would be reaped on the same frame
+// it appears. The side bounds are unreachable now that drift bounces off the
+// centre gate; they stay as a safety net in case the gate is widened or removed
+// later. An unkilled Violet keeps the green-kill progress, so the next spawn tick
+// offers another Violet instead of making the player earn the whole cadence again.
 block_cleanup :: proc(state: ^Game_State) {
 	#reverse for block, i in state.blocks {
 		w := block_width(block.kind)
 		h := block_height(block.kind)
 		off_bottom := block.pos.y > SCREEN_HEIGHT
-		off_top := block.pos.y < -h
+		off_top := block.pos.y < -h - BLOCK_SPAWN_MARGIN
 		off_left := block.pos.x < -w
 		off_right := block.pos.x > SCREEN_WIDTH
 
