@@ -2,7 +2,9 @@ package main
 
 import rl "vendor:raylib"
 
-// Emits projectiles while SPACE is held, limited by a frame cooldown.
+// Spawns a projectile while SPACE is held, gated by `shot_cd` so holding the
+// key does not fire every frame. Spawn point is the top-center of the player
+// rect (y decreases = toward the top of the screen in raylib coords).
 projectile_control :: proc(state: ^Game_State) {
 	if rl.IsKeyDown(.SPACE) && state.shot_cd <= 0 {
 		p := Projectile {
@@ -17,8 +19,9 @@ projectile_control :: proc(state: ^Game_State) {
 	}
 }
 
-// Applies vertical movement with top and bottom screen bounds.
-// Arrow keys mirror WASD exactly; both mappings stay active at once.
+// Moves the player up/down by `RECT_MOVE_SPEED`, clamped to the screen.
+// Arrow keys mirror WASD; both bindings are live at once (like multiple
+// `KeyListener`s on the same action).
 vertical_control :: proc(pos: ^Position) {
 	top_limit := pos.y > 0
 	bottom_limit := pos.y < SCREEN_HEIGHT - RECT_HEIGHT
@@ -32,8 +35,8 @@ vertical_control :: proc(pos: ^Position) {
 	}
 }
 
-// Applies horizontal movement with left and right screen bounds.
-// Arrow keys mirror WASD exactly; both mappings stay active at once.
+// Moves the player left/right by `RECT_MOVE_SPEED`, clamped to the screen.
+// Same dual WASD/arrows mapping as vertical.
 horizontal_control :: proc(pos: ^Position) {
 	left_limit := pos.x > 0
 	right_limit := pos.x < SCREEN_WIDTH - RECT_WIDTH
@@ -47,7 +50,8 @@ horizontal_control :: proc(pos: ^Position) {
 	}
 }
 
-// Collects and applies per-frame player input and shooting intent.
+// Collects this frame's player intent: move then shoot. Runs at the start of
+// the Playing pipeline so later systems see the new position.
 register_input :: proc(state: ^Game_State) {
 	player_pos := &state.player
 

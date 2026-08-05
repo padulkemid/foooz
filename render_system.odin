@@ -2,14 +2,14 @@ package main
 
 import rl "vendor:raylib"
 
-// Builds a raylib rectangle from a world position and a size.
-// Sizes stay integer constants, so they are widened here rather than at every
-// call site.
+// Builds a raylib `Rectangle` from a world `Position` plus size.
+// Sizes stay integer constants in config, so they are widened to `f32` here
+// rather than at every call site (small adapter, like a ViewModel mapper).
 world_rect :: proc(pos: Position, width, height: f32) -> rl.Rectangle {
 	return rl.Rectangle{x = pos.x, y = pos.y, width = width, height = height}
 }
 
-// Draws a simple multi-ellipse cloud primitive at world position.
+// Draws one cloud as three overlapping ellipses. Purely visual — no hitbox.
 draw_cloud :: proc(cloud: Cloud) {
 	x := cloud.pos.x
 	y := cloud.pos.y
@@ -29,8 +29,9 @@ draw_clouds :: proc(state: ^Game_State) {
 	}
 }
 
-// Draws gameplay actors and effects over the shared sky. Does not open or close
-// a drawing pass so pause can composite an overlay on top.
+// Paints gameplay layers (clouds → enemies → player → projectiles → hits)
+// without opening/closing a drawing pass. Pause calls this, then tints on top.
+// Painter's algorithm: later draws sit above earlier ones (z-order by call order).
 draw_world_layers :: proc(state: ^Game_State) {
 	draw_clouds(state)
 
@@ -56,7 +57,9 @@ draw_world_layers :: proc(state: ^Game_State) {
 	}
 }
 
-// Draws gameplay layers in order: background, clouds, actors, and hit effects.
+// Opens a Playing-frame draw pass, clears to sky blue, then draws world layers.
+// HUD/`EndDrawing` happen in `draw_ui` so the pass stays open for overlays.
+// (`BeginDrawing`/`EndDrawing` ≈ "start/end painting this frame's canvas".)
 draw_world :: proc(state: ^Game_State) {
 	rl.BeginDrawing()
 	rl.ClearBackground(rl.SKYBLUE)

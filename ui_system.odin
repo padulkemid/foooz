@@ -2,7 +2,8 @@ package main
 
 import rl "vendor:raylib"
 
-// Draws HUD text overlays without closing the drawing pass.
+// Draws the in-game HUD (controls, score, maker, version) into the open draw
+// pass. Does not call `EndDrawing` — pause reuses this over a frozen world.
 draw_hud :: proc(state: ^Game_State) {
 	score_label := rl.TextFormat(SCORE, state.score)
 	score_x := SCREEN_WIDTH - rl.MeasureText(score_label, UI_FONT_SMALL) - UI_PADDING
@@ -16,7 +17,8 @@ draw_hud :: proc(state: ^Game_State) {
 	rl.DrawText(VERSION_LABEL, UI_PADDING, version_y, UI_FONT_SMALL, rl.DARKGRAY)
 }
 
-// Draws HUD text overlays and closes the frame drawing pass.
+// Draws the Playing HUD and closes the frame's drawing pass (`EndDrawing`).
+// Pair with `draw_world`, which opened `BeginDrawing`.
 draw_ui :: proc(state: ^Game_State) {
 	draw_hud(state)
 	rl.EndDrawing()

@@ -2,6 +2,7 @@ package main
 
 import rl "vendor:raylib"
 
+// Which full-screen mode the app is in. Only one runs per frame from `main`.
 Screen :: enum {
 	Menu,
 	Playing,
@@ -30,9 +31,9 @@ Pause_Action :: enum {
 	Quit,
 }
 
-// Wraps gameplay instead of extending it, so `Game_State` stays purely gameplay
-// data and carries no screen or quit bookkeeping. Pause keeps `game` untouched;
-// that is how the run resumes exactly where it left off.
+// App shell around gameplay. `Game_State` stays pure run data; screen / menu
+// selection live here. Pause leaves `game` untouched — that is the "memory
+// save" (no deep copy, no disk): Continue just flips `screen` back to Playing.
 App_State :: struct {
 	screen:          Screen,
 	selection:       Menu_Option,
@@ -40,27 +41,31 @@ App_State :: struct {
 	game:            Game_State,
 }
 
-// Steps any enum option by `delta`, wrapping around both ends.
-// Odin's `%` keeps the sign of the left operand, so the result is folded twice:
-// once to land inside the range, once to force it positive for any `delta`.
+// Steps any enum option by `delta`, wrapping around both ends (like a carousel
+// focus index). Odin's `%` keeps the sign of the left operand, so the result is
+// folded twice: once to land inside the range, once to force it positive for
+// any `delta`.
 next_option :: proc(current: $E, delta: int) -> E {
 	count := len(E)
 	return E(((int(current) + delta) % count + count) % count)
 }
 
+// True on the frame SPACE or ENTER was pressed (edge, not held).
 confirm_pressed :: proc() -> bool {
 	return rl.IsKeyPressed(.SPACE) || rl.IsKeyPressed(.ENTER)
 }
 
+// True on the frame the selection should move down.
 move_selection_down :: proc() -> bool {
 	return rl.IsKeyPressed(.S) || rl.IsKeyPressed(.DOWN)
 }
 
+// True on the frame the selection should move up.
 move_selection_up :: proc() -> bool {
 	return rl.IsKeyPressed(.W) || rl.IsKeyPressed(.UP)
 }
 
-// Reads menu navigation for one frame and reports the confirmed action.
+// Reads menu navigation for one frame and returns Start / Quit / None.
 // ESC on the menu is Quit — same outcome as choosing the Quit option.
 menu_control :: proc(app: ^App_State) -> Menu_Action {
 	if rl.IsKeyPressed(.ESCAPE) {
@@ -87,7 +92,7 @@ menu_control :: proc(app: ^App_State) -> Menu_Action {
 	return .None
 }
 
-// Reads pause navigation. ESC resumes, matching Continue.
+// Reads pause navigation for one frame. ESC resumes (same as Continue).
 pause_control :: proc(app: ^App_State) -> Pause_Action {
 	if rl.IsKeyPressed(.ESCAPE) {
 		return .Continue
@@ -113,7 +118,7 @@ pause_control :: proc(app: ^App_State) -> Pause_Action {
 	return .None
 }
 
-// Draws one horizontally centred menu entry, highlighted when selected.
+// Draws one horizontally centred menu/pause row; selected row is highlighted.
 draw_menu_option :: proc(label: cstring, y: i32, selected: bool) {
 	color := rl.RED if selected else rl.DARKGRAY
 	x := (SCREEN_WIDTH - rl.MeasureText(label, UI_FONT_MENU)) / 2
@@ -121,11 +126,13 @@ draw_menu_option :: proc(label: cstring, y: i32, selected: bool) {
 	rl.DrawText(label, x, y, UI_FONT_MENU, color)
 }
 
+// Draws the big centred title used by both menu and pause screens.
 draw_centered_title :: proc(label: cstring) {
 	x := (SCREEN_WIDTH - rl.MeasureText(label, UI_FONT_TITLE)) / 2
 	rl.DrawText(label, x, MENU_TITLE_Y, UI_FONT_TITLE, rl.BLACK)
 }
 
+// Draws the shared hint lines + version stamp at the bottom of menu/pause.
 draw_screen_hints :: proc(hint, esc_hint: cstring) {
 	hint_x := (SCREEN_WIDTH - rl.MeasureText(hint, UI_FONT_SMALL)) / 2
 	esc_x := (SCREEN_WIDTH - rl.MeasureText(esc_hint, UI_FONT_SMALL)) / 2
@@ -163,6 +170,7 @@ draw_menu :: proc(app: ^App_State) {
 
 // Draws the pause overlay over a frozen render of the live run. Does not tick
 // simulation — preserving `App_State.game` is what makes Continue resume.
+// Layer order: world → HUD → dark tint → pause chrome (highest z).
 draw_pause :: proc(app: ^App_State) {
 	rl.BeginDrawing()
 	defer rl.EndDrawing()
@@ -193,7 +201,8 @@ draw_pause :: proc(app: ^App_State) {
 	draw_screen_hints(PAUSE_HINT, PAUSE_ESC_HINT)
 }
 
-// Runs one full menu frame: navigation, shared-sky tick, then drawing.
+// One full menu frame: read input, tick shared sky, draw. Returns the action
+// (if any) for `run_menu_frame` to apply.
 menu_screen :: proc(app: ^App_State) -> Menu_Action {
 	action := menu_control(app)
 	app.game.frame += 1
@@ -203,7 +212,7 @@ menu_screen :: proc(app: ^App_State) -> Menu_Action {
 	return action
 }
 
-// Runs one full pause frame. Returns Continue / Quit / None.
+// One full pause frame: read input and redraw the frozen overlay. No simulation.
 pause_screen :: proc(app: ^App_State) -> Pause_Action {
 	action := pause_control(app)
 	draw_pause(app)
@@ -211,20 +220,20 @@ pause_screen :: proc(app: ^App_State) -> Pause_Action {
 	return action
 }
 
-// Switches into pause without touching gameplay state, so the run is intact.
+// Enters pause without mutating gameplay state so the run is intact for Continue.
 enter_pause :: proc(app: ^App_State) {
 	app.pause_selection = .Continue
 	app.screen = .Pause
 }
 
-// Leaves pause and returns to the main menu with a fresh run ready.
+// Leaves pause for the main menu and resets the run (Quit to Menu path).
 quit_to_menu :: proc(app: ^App_State) {
 	reset_game(&app.game)
 	app.selection = .Start
 	app.screen = .Menu
 }
 
-// Runs one menu frame. Returns true when the process should exit.
+// Dispatches one menu frame. Returns true when the process should exit (Quit).
 run_menu_frame :: proc(app: ^App_State) -> bool {
 	switch menu_screen(app) {
 	case .Start:
@@ -238,8 +247,8 @@ run_menu_frame :: proc(app: ^App_State) -> bool {
 	return false
 }
 
-// Runs one playing frame. ESC enters pause without consuming the key a second
-// time on this frame (that would immediately resume).
+// One Playing frame. ESC enters pause and draws the overlay immediately so the
+// key is not also seen as "Continue" on this same frame.
 run_playing_frame :: proc(app: ^App_State) {
 	if rl.IsKeyPressed(.ESCAPE) {
 		enter_pause(app)
@@ -250,7 +259,7 @@ run_playing_frame :: proc(app: ^App_State) {
 	game(&app.game)
 }
 
-// Runs one pause frame: Continue resumes, Quit returns to the main menu.
+// One pause frame: Continue → Playing, Quit → menu + reset run.
 run_pause_frame :: proc(app: ^App_State) {
 	switch pause_screen(app) {
 	case .Continue:
@@ -262,8 +271,8 @@ run_pause_frame :: proc(app: ^App_State) {
 }
 
 // Returns gameplay to a fresh run so every Start Game begins identically.
-// Reuses the existing allocations by clearing rather than reallocating. Leaves
-// the shared sky alone so Menu ↔ Playing keep one continuous cloud field.
+// Reuses existing allocations via `clear` (no realloc). Leaves the shared sky
+// alone so Menu ↔ Playing keep one continuous cloud field.
 reset_game :: proc(state: ^Game_State) {
 	clear(&state.projectiles)
 	clear(&state.enemies)

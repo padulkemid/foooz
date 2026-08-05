@@ -1,6 +1,7 @@
 # Teaching comments (Odin / raylib for a fullstack reader)
 
-Agreed 2026-08-05.
+Agreed 2026-08-05; scope widened the same day: one-time full pass on all
+non-test `.odin` sources because the tree is still small.
 
 The human is a senior fullstack engineer (Flutter / TypeScript / Kotlin /
 Spring Boot) learning Odin and game loops. Raylib calls often feel familiar;
@@ -21,10 +22,11 @@ file reread.
    removing). Still no noise like "increment the counter".
 3. **No comment dump on every line.** Goal: read one file cold and rebuild the
    mental model without an AI sitting next to you.
-4. **Existing code stays as written.** Do not rewrite comments in already-shipped
-   `.odin` files. The what + teaching style applies to **new** code only.
-   Exception: the human explicitly asks to teach an old file, or a curiosity
-   agreement about existing code — then update that spot only.
+4. **Non-test sources** use what + teaching. A one-time pass over the existing
+   tree was done 2026-08-05; keep the same bar for every new non-test proc.
+5. **Tests:** leave comments on already-written `*_test.odin` alone. New test
+   procs get a short **what** doc only; add teaching only when the setup or math
+   is non-obvious.
 
 ## Curiosity path
 

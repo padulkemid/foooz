@@ -2,7 +2,9 @@ package main
 
 import rl "vendor:raylib"
 
-// Keeps the player rectangle inside screen bounds after movement and scroll.
+// Forces the player rectangle back inside the screen after movement + scroll.
+// Input already tries to clamp, but world scroll can push the player down past
+// the bottom — this is the safety net (like validating a DTO after mutation).
 clamp_player :: proc(state: ^Game_State) {
 	if state.player.x < 0 {
 		state.player.x = 0
@@ -18,8 +20,9 @@ clamp_player :: proc(state: ^Game_State) {
 	}
 }
 
-// Applies the global upward-travel feel by shifting gameplay entities down the
-// screen. Clouds are scrolled by `update_clouds` instead so the Main Menu can
+// Fakes "flying upward" by shifting gameplay entities **down** the screen each
+// frame. Camera stays fixed; the world slides (common 2D trick — not a real
+// camera transform). Clouds use `update_clouds` instead so the Main Menu can
 // advance the shared sky without moving the player or enemies.
 apply_world_scroll :: proc(state: ^Game_State) {
 	state.player.y += WORLD_SCROLL_SPEED
@@ -35,7 +38,10 @@ apply_world_scroll :: proc(state: ^Game_State) {
 	}
 }
 
-// Moves projectiles upward and removes them once they leave the top edge.
+// Moves every projectile toward the top (`y -= speed`) and deletes ones that
+// leave the screen. `#reverse` walks the dynamic array backward so
+// `ordered_remove` does not skip the next item when indices shift — same idea
+// as removing from a Kotlin/TS list while iterating reverse.
 projectile_system :: proc(state: ^Game_State) {
 	#reverse for &proj, i in state.projectiles {
 		proj.pos.y -= PROJECTILE_SPEED
@@ -45,7 +51,9 @@ projectile_system :: proc(state: ^Game_State) {
 	}
 }
 
-// Computes the current enemy spawn interval based on elapsed frame count.
+// Returns how many frames to wait between enemy spawns at this `frame` count.
+// Starts slow (`ENEMY_SPAWN_START_FRAMES`) and steps down over time — difficulty
+// is "spawn denser", not "enemies get faster".
 enemy_spawn_interval :: proc(frame: i32) -> i32 {
 	steps := frame / ENEMY_SPAWN_STEP_EVERY_FRAMES
 	interval := ENEMY_SPAWN_START_FRAMES - (steps * ENEMY_SPAWN_STEP_FRAMES)
@@ -71,7 +79,9 @@ random_drift :: proc() -> f32 {
 	return side * (f32(steps) / ENEMY_DRIFT_SCALE)
 }
 
-// Spawns a drifting enemy near the top at random x without overlapping player.
+// Maybe spawns one drifting enemy just above the top edge at a random x.
+// Retries a few times if the roll would overlap the player (spawn-on-top feels
+// unfair). Only runs when `frame % interval == 0`.
 spawn_enemy :: proc(state: ^Game_State) {
 	interval := enemy_spawn_interval(state.frame)
 	if interval <= 0 || state.frame % interval != 0 {
@@ -103,7 +113,8 @@ spawn_enemy :: proc(state: ^Game_State) {
 	}
 }
 
-// Spawns visual-only clouds at a fixed frame cadence.
+// Spawns one visual-only cloud on a fixed frame cadence. No gameplay effect —
+// decoration for the shared sky.
 spawn_cloud :: proc(state: ^Game_State) {
 	if state.frame % CLOUD_SPAWN_EVERY_FRAMES != 0 {
 		return
@@ -121,7 +132,8 @@ spawn_cloud :: proc(state: ^Game_State) {
 	})
 }
 
-// Ticks hit effect lifetimes and removes expired entries.
+// Counts down hit-effect lifetimes and removes expired rings. `#reverse` for
+// safe removal while iterating (see `projectile_system`).
 hit_cleanup :: proc(state: ^Game_State) {
 	#reverse for &hit, i in state.hits {
 		hit.ttl -= 1
@@ -160,7 +172,8 @@ enemy_cleanup :: proc(state: ^Game_State) {
 	}
 }
 
-// Removes clouds that scroll past the bottom of the screen.
+// Removes clouds that have scrolled past the bottom of the screen so the
+// dynamic array does not grow forever.
 cloud_cleanup :: proc(state: ^Game_State) {
 	#reverse for cloud, i in state.clouds {
 		if cloud.pos.y > SCREEN_HEIGHT + f32(cloud.height) {
@@ -171,7 +184,8 @@ cloud_cleanup :: proc(state: ^Game_State) {
 
 // Advances the shared sky for one frame: scroll, spawn, and reap. Called from
 // both the Main Menu and Playing so the cloud field is continuous. Caller owns
-// `state.frame` (used by spawn cadence).
+// `state.frame` (used by spawn cadence). Pause does **not** call this — sky
+// freezes with the run.
 update_clouds :: proc(state: ^Game_State) {
 	for &cloud in state.clouds {
 		cloud.pos.y += WORLD_SCROLL_SPEED
@@ -181,7 +195,9 @@ update_clouds :: proc(state: ^Game_State) {
 	cloud_cleanup(state)
 }
 
-// Runs the non-collision world simulation for a single frame.
+// Runs the non-collision world simulation for a single Playing frame: time,
+// scroll, move, spawn, cleanup. Collisions are a separate step so hit logic
+// stays isolated (like separating domain services from controllers).
 update_world :: proc(state: ^Game_State) {
 	state.frame += 1
 	if state.shot_cd > 0 {

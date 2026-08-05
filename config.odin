@@ -1,5 +1,13 @@
 package main
 
+// Tunables and UI copy for the whole game. Changing a number here is like
+// editing a theme/config object — systems read these constants; they do not
+// invent their own magic numbers.
+//
+// Speeds are in **pixels per frame** at `FPS` (60). So `RECT_MOVE_SPEED :: 10`
+// ≈ 600 px/sec. Spawn intervals are in **frames**, not milliseconds
+// (`90` frames ≈ 1.5s at 60 FPS).
+
 WINDOW_TITLE :: "foooz"
 VERSION_LABEL :: "v0.0.1-alpha"
 MOVT_INFO :: "WASD or Arrows to move"
@@ -70,4 +78,3 @@ ENEMY_SPAWN_START_FRAMES :: 90
 ENEMY_SPAWN_MIN_FRAMES :: 18
 ENEMY_SPAWN_STEP_FRAMES :: 6
 ENEMY_SPAWN_STEP_EVERY_FRAMES :: 360
-
