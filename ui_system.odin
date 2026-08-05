@@ -2,8 +2,8 @@ package main
 
 import rl "vendor:raylib"
 
-// Draws HUD text overlays and closes the frame drawing pass.
-draw_ui :: proc(state: ^Game_State) {
+// Draws HUD text overlays without closing the drawing pass.
+draw_hud :: proc(state: ^Game_State) {
 	score_label := rl.TextFormat(SCORE, state.score)
 	score_x := SCREEN_WIDTH - rl.MeasureText(score_label, UI_FONT_SMALL) - UI_PADDING
 	maker_y: i32 = SCREEN_HEIGHT - (UI_FONT_SMALL * 2) - UI_PADDING
@@ -14,7 +14,10 @@ draw_ui :: proc(state: ^Game_State) {
 	rl.DrawText(score_label, score_x, UI_PADDING, UI_FONT_SMALL, rl.BLACK)
 	rl.DrawText(MAKER, UI_PADDING, maker_y, UI_FONT_SMALL, rl.BLACK)
 	rl.DrawText(VERSION_LABEL, UI_PADDING, version_y, UI_FONT_SMALL, rl.DARKGRAY)
-
-	rl.EndDrawing()
 }
 
+// Draws HUD text overlays and closes the frame drawing pass.
+draw_ui :: proc(state: ^Game_State) {
+	draw_hud(state)
+	rl.EndDrawing()
+}

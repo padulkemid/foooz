@@ -161,13 +161,22 @@ draw_menu :: proc(app: ^App_State) {
 	draw_screen_hints(MENU_HINT, MENU_ESC_HINT)
 }
 
-// Draws the pause screen. The live `Game_State` is not drawn here and is not
-// modified — preserving it in `App_State.game` is what makes Continue resume.
+// Draws the pause overlay over a frozen render of the live run. Does not tick
+// simulation — preserving `App_State.game` is what makes Continue resume.
 draw_pause :: proc(app: ^App_State) {
 	rl.BeginDrawing()
 	defer rl.EndDrawing()
 
 	rl.ClearBackground(rl.SKYBLUE)
+	draw_world_layers(&app.game)
+	draw_hud(&app.game)
+	rl.DrawRectangle(
+		0,
+		0,
+		SCREEN_WIDTH,
+		SCREEN_HEIGHT,
+		rl.Fade(rl.BLACK, PAUSE_OVERLAY_ALPHA),
+	)
 	draw_centered_title(PAUSE_TITLE)
 
 	draw_menu_option(

@@ -29,11 +29,9 @@ draw_clouds :: proc(state: ^Game_State) {
 	}
 }
 
-// Draws gameplay layers in order: background, clouds, actors, and hit effects.
-draw_world :: proc(state: ^Game_State) {
-	rl.BeginDrawing()
-	rl.ClearBackground(rl.SKYBLUE)
-
+// Draws gameplay actors and effects over the shared sky. Does not open or close
+// a drawing pass so pause can composite an overlay on top.
+draw_world_layers :: proc(state: ^Game_State) {
 	draw_clouds(state)
 
 	for enemy in state.enemies {
@@ -56,4 +54,11 @@ draw_world :: proc(state: ^Game_State) {
 		rl.DrawCircleLinesV(center, HIT_RING_INNER_RADIUS + age, rl.WHITE)
 		rl.DrawCircleLinesV(center, HIT_RING_OUTER_RADIUS + age, rl.YELLOW)
 	}
+}
+
+// Draws gameplay layers in order: background, clouds, actors, and hit effects.
+draw_world :: proc(state: ^Game_State) {
+	rl.BeginDrawing()
+	rl.ClearBackground(rl.SKYBLUE)
+	draw_world_layers(state)
 }

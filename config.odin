@@ -18,6 +18,7 @@ PAUSE_CONTINUE :: "Continue"
 PAUSE_QUIT :: "Quit to Menu"
 PAUSE_HINT :: "W/S or UP/DOWN to select, SPACE or ENTER to confirm"
 PAUSE_ESC_HINT :: "ESC to continue"
+PAUSE_OVERLAY_ALPHA :: 0.45
 
 
 FPS :: 60
