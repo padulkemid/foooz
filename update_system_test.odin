@@ -268,7 +268,7 @@ hit_cleanup_expires_effects :: proc(t: ^testing.T) {
 	testing.expect_value(t, state.hits[0].ttl, 4)
 }
 
-// Locks: world scroll shifts player, projectiles, Blocks, hits, and pickups down.
+// Locks: world scroll shifts player, projectiles, orbit orbs, Blocks, hits, and pickups down.
 @(test)
 world_scroll_shifts_gameplay_entities :: proc(t: ^testing.T) {
 	state := make_test_state()
@@ -276,6 +276,7 @@ world_scroll_shifts_gameplay_entities :: proc(t: ^testing.T) {
 
 	state.player = TEST_POS_ORIGIN
 	append(&state.projectiles, test_projectile(TEST_POS_ORIGIN))
+	append(&state.orbit_orbs, Orbit_Orb{pos = TEST_POS_ORIGIN})
 	append(&state.blocks, Block{pos = TEST_POS_ORIGIN})
 	append(&state.hits, test_hit(TEST_POS_ORIGIN, 3))
 	append(&state.pickups, test_pickup(TEST_POS_ORIGIN))
@@ -284,6 +285,7 @@ world_scroll_shifts_gameplay_entities :: proc(t: ^testing.T) {
 
 	testing.expect_value(t, state.player.y, f32(WORLD_SCROLL_SPEED))
 	testing.expect_value(t, state.projectiles[0].pos.y, f32(WORLD_SCROLL_SPEED))
+	testing.expect_value(t, state.orbit_orbs[0].pos.y, f32(WORLD_SCROLL_SPEED))
 	testing.expect_value(t, state.blocks[0].pos.y, f32(WORLD_SCROLL_SPEED))
 	testing.expect_value(t, state.hits[0].pos.y, f32(WORLD_SCROLL_SPEED))
 	testing.expect_value(t, state.pickups[0].pos.y, f32(WORLD_SCROLL_SPEED))
@@ -348,4 +350,45 @@ pickup_cleanup_reaps_below_screen :: proc(t: ^testing.T) {
 	pickup_cleanup(&state)
 
 	testing.expect_value(t, len(state.pickups), 1)
+}
+
+// Locks: Orbit Pulse alternates cardinal then corner, four orbs each time.
+@(test)
+spawn_orbit_pulse_alternates_cardinal_corner :: proc(t: ^testing.T) {
+	state := make_test_state()
+	defer delete_test_state(&state)
+
+	state.player = TEST_POS_INSIDE
+	state.orbit_next_corner = false
+
+	spawn_orbit_pulse(&state)
+	testing.expect_value(t, len(state.orbit_orbs), 4)
+	testing.expect_value(t, state.orbit_orbs[0].vel_x, f32(0))
+	testing.expect_value(t, state.orbit_orbs[0].vel_y, f32(-ORBIT_ORB_SPEED))
+	testing.expect_value(t, state.orbit_next_corner, true)
+
+	clear(&state.orbit_orbs)
+	spawn_orbit_pulse(&state)
+	testing.expect_value(t, len(state.orbit_orbs), 4)
+	testing.expect(
+		t,
+		abs(state.orbit_orbs[0].vel_x) > 0 && abs(state.orbit_orbs[0].vel_y) > 0,
+		"corner pulse must move on both axes",
+	)
+	testing.expect_value(t, state.orbit_next_corner, false)
+}
+
+// Locks: orbit_pulse_fire only pulses while the power is active.
+@(test)
+orbit_pulse_fire_requires_power :: proc(t: ^testing.T) {
+	state := make_test_state()
+	defer delete_test_state(&state)
+
+	orbit_pulse_fire(&state)
+	testing.expect_value(t, len(state.orbit_orbs), 0)
+
+	grant_power(&state, .Orbit_Pulse)
+	orbit_pulse_fire(&state)
+	testing.expect_value(t, len(state.orbit_orbs), 4)
+	testing.expect_value(t, state.orbit_fire_cd, ORBIT_PULSE_EVERY_FRAMES)
 }

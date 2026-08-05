@@ -116,6 +116,7 @@ grant_power :: proc(state: ^Game_State, power: Power_Up) {
 		state.double_shot_ttl = POWER_DOUBLE_SHOT_DURATION_FRAMES
 	case .Orbit_Pulse:
 		state.orbit_pulse_ttl = POWER_ORBIT_PULSE_DURATION_FRAMES
+		state.orbit_fire_cd = 0
 	}
 }
 
@@ -140,8 +141,38 @@ player_pickup_hits :: proc(state: ^Game_State) {
 	}
 }
 
-// Collision step in the Playing pipeline: shots vs Blocks, then player vs pickups.
+// Detects orbit-orb / Block overlaps, removes both, and runs destroy side-effects.
+// Same one-hit semantics as rect projectiles — no piercing.
+orbit_orb_block_hits :: proc(state: ^Game_State) {
+	#reverse for orb, oi in state.orbit_orbs {
+		#reverse for block, bi in state.blocks {
+			circle := Circle{
+				pos    = orb.pos,
+				radius = ORBIT_ORB_RADIUS,
+			}
+			block_rect := Rect{
+				pos    = block.pos,
+				width  = block_width(block.kind),
+				height = block_height(block.kind),
+			}
+
+			if circle_rect_overlaps(circle, block_rect) {
+				destroyed := block
+
+				ordered_remove(&state.blocks, bi)
+				ordered_remove(&state.orbit_orbs, oi)
+				on_block_destroyed(state, destroyed)
+
+				break
+			}
+		}
+	}
+}
+
+// Collision step in the Playing pipeline: shots vs Blocks, orbs vs Blocks, then
+// player vs pickups.
 resolve_collisions :: proc(state: ^Game_State) {
 	projectile_block_hits(state)
+	orbit_orb_block_hits(state)
 	player_pickup_hits(state)
 }

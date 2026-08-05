@@ -52,6 +52,7 @@ reset_game_clears_gameplay_keeps_clouds :: proc(t: ^testing.T) {
 	defer delete_test_state(&state)
 
 	append(&state.projectiles, test_projectile(Position{x = 1, y = 2}))
+	append(&state.orbit_orbs, Orbit_Orb{pos = Position{x = 11, y = 12}, vel_x = 1, vel_y = 0})
 	append(&state.blocks, Block{pos = Position{x = 3, y = 4}})
 	append(&state.clouds, test_cloud(Position{x = 5, y = 6}))
 	append(&state.hits, test_hit(Position{x = 7, y = 8}, 5))
@@ -63,6 +64,7 @@ reset_game_clears_gameplay_keeps_clouds :: proc(t: ^testing.T) {
 	state.power_ups = {.Double_Shot, .Orbit_Pulse}
 	state.double_shot_ttl = 40
 	state.orbit_pulse_ttl = 20
+	state.orbit_next_corner = true
 	state.green_kills = 20
 	state.violet_threshold = 999
 	state.beige_threshold = 999
@@ -72,6 +74,7 @@ reset_game_clears_gameplay_keeps_clouds :: proc(t: ^testing.T) {
 	reset_game(&state)
 
 	testing.expect_value(t, len(state.projectiles), 0)
+	testing.expect_value(t, len(state.orbit_orbs), 0)
 	testing.expect_value(t, len(state.blocks), 0)
 	testing.expect_value(t, len(state.clouds), 1)
 	testing.expect_value(t, state.clouds[0].pos.x, f32(5))
@@ -100,6 +103,8 @@ reset_game_clears_gameplay_keeps_clouds :: proc(t: ^testing.T) {
 	testing.expect(t, .Orbit_Pulse not_in state.power_ups, "reset must clear Orbit Pulse")
 	testing.expect_value(t, state.double_shot_ttl, 0)
 	testing.expect_value(t, state.orbit_pulse_ttl, 0)
+	testing.expect_value(t, state.orbit_fire_cd, 0)
+	testing.expect_value(t, state.orbit_next_corner, false)
 	testing.expect_value(t, state.player.x, f32((SCREEN_WIDTH / 2) - RECT_WIDTH))
 	testing.expect_value(t, state.player.y, f32((SCREEN_HEIGHT / 2) - RECT_HEIGHT))
 }

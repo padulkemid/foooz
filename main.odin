@@ -33,6 +33,7 @@ main :: proc() {
 		pause_selection = .Continue,
 		game = Game_State {
 			projectiles = make([dynamic]Projectile),
+			orbit_orbs = make([dynamic]Orbit_Orb),
 			blocks = make([dynamic]Block),
 			clouds = make([dynamic]Cloud),
 			hits = make([dynamic]Hit_Effect),
@@ -48,6 +49,7 @@ main :: proc() {
 	// they are after growth, not the headers captured at construction time.
 	// (`defer` ≈ try/finally cleanup; `[dynamic]T` ≈ growable ArrayList.)
 	defer delete(app.game.projectiles)
+	defer delete(app.game.orbit_orbs)
 	defer delete(app.game.blocks)
 	defer delete(app.game.clouds)
 	defer delete(app.game.hits)

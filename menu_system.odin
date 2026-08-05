@@ -287,6 +287,7 @@ run_pause_frame :: proc(app: ^App_State) {
 // keep one continuous cloud field.
 reset_game :: proc(state: ^Game_State) {
 	clear(&state.projectiles)
+	clear(&state.orbit_orbs)
 	clear(&state.blocks)
 	clear(&state.hits)
 	clear(&state.pickups)
@@ -304,6 +305,8 @@ reset_game :: proc(state: ^Game_State) {
 	state.beige_threshold = roll_beige_threshold()
 	state.double_shot_ttl = 0
 	state.orbit_pulse_ttl = 0
+	state.orbit_fire_cd = 0
+	state.orbit_next_corner = false
 	state.drift_min = BLOCK_DRIFT_SPEED_MIN
 	state.drift_max = BLOCK_DRIFT_SPEED_MAX
 }

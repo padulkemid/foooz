@@ -30,6 +30,14 @@ Projectile :: struct {
 	pos: Position,
 }
 
+// Uncontrolled Orbit Pulse circle. Velocity is set once at spawn (cardinal or
+// corner) and carries until the orb hits a Block or leaves the screen.
+Orbit_Orb :: struct {
+	pos:   Position,
+	vel_x: f32,
+	vel_y: f32,
+}
+
 // Which hostile Block this is — drives size, color, score, and (later) drops.
 Block_Kind :: enum {
 	Green,
@@ -79,25 +87,30 @@ Pickup :: struct {
 // / Pause can keep the same allocations. Think "session model", not a Flutter
 // widget state object — systems mutate it each frame by pointer (`^Game_State`).
 Game_State :: struct {
-	player:           Position,
-	projectiles:      [dynamic]Projectile,
-	blocks:           [dynamic]Block,
-	clouds:           [dynamic]Cloud,
-	hits:             [dynamic]Hit_Effect,
-	pickups:          [dynamic]Pickup,
-	power_ups:        Power_Ups,
-	score:            i32,
-	frame:            i32,
-	shot_cd:          i32,
-	green_kills:      i32,
+	player:             Position,
+	projectiles:        [dynamic]Projectile,
+	orbit_orbs:         [dynamic]Orbit_Orb,
+	blocks:             [dynamic]Block,
+	clouds:             [dynamic]Cloud,
+	hits:               [dynamic]Hit_Effect,
+	pickups:            [dynamic]Pickup,
+	power_ups:          Power_Ups,
+	score:              i32,
+	frame:              i32,
+	shot_cd:            i32,
+	green_kills:        i32,
 	// Green kills needed before the next Violet / Beige; re-rolled each cycle.
-	violet_threshold: i32,
-	beige_threshold:  i32,
+	violet_threshold:   i32,
+	beige_threshold:    i32,
 	// Frames left on each timed power; 0 when that power is inactive.
-	double_shot_ttl:  i32,
-	orbit_pulse_ttl:  i32,
-	drift_min:        f32,
-	drift_max:        f32,
+	double_shot_ttl:    i32,
+	orbit_pulse_ttl:    i32,
+	// Frames until the next Orbit Pulse; 0 fires immediately while power is on.
+	orbit_fire_cd:      i32,
+	// Next pulse uses corner diagonals when true; cardinals when false.
+	orbit_next_corner:  bool,
+	drift_min:          f32,
+	drift_max:          f32,
 }
 
 // Tint for a Pickup circle — matches the power it grants.

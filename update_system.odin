@@ -42,6 +42,9 @@ apply_world_scroll :: proc(state: ^Game_State) {
 	for &pickup in state.pickups {
 		pickup.pos.y += WORLD_SCROLL_SPEED
 	}
+	for &orb in state.orbit_orbs {
+		orb.pos.y += WORLD_SCROLL_SPEED
+	}
 }
 
 // Moves every projectile toward the top (`y -= speed`) and deletes ones that
@@ -371,6 +374,72 @@ tick_power_timers :: proc(state: ^Game_State) {
 	}
 }
 
+// Appends one orbit orb at the player centre with the given velocity.
+append_orbit_orb :: proc(state: ^Game_State, vel: Position) {
+	append(&state.orbit_orbs, Orbit_Orb{
+		pos = Position{
+			x = state.player.x + (RECT_WIDTH / 2),
+			y = state.player.y + (RECT_HEIGHT / 2),
+		},
+		vel_x = vel.x,
+		vel_y = vel.y,
+	})
+}
+
+// Spawns one Orbit Pulse: four orbs in cardinal or corner directions, then flips
+// the pattern for the next pulse. Only called while Orbit Pulse is active.
+spawn_orbit_pulse :: proc(state: ^Game_State) {
+	speed := f32(ORBIT_ORB_SPEED)
+	diag := f32(ORBIT_ORB_DIAG_SPEED)
+
+	if state.orbit_next_corner {
+		append_orbit_orb(state, Position{x = -diag, y = -diag})
+		append_orbit_orb(state, Position{x = diag, y = -diag})
+		append_orbit_orb(state, Position{x = -diag, y = diag})
+		append_orbit_orb(state, Position{x = diag, y = diag})
+	} else {
+		append_orbit_orb(state, Position{x = 0, y = -speed})
+		append_orbit_orb(state, Position{x = 0, y = speed})
+		append_orbit_orb(state, Position{x = -speed, y = 0})
+		append_orbit_orb(state, Position{x = speed, y = 0})
+	}
+
+	state.orbit_next_corner = !state.orbit_next_corner
+}
+
+// While Orbit Pulse is active, fires a pulse every ORBIT_PULSE_EVERY_FRAMES.
+// When the power expires, this stops — leftover orbs keep moving via orbit_orb_system.
+orbit_pulse_fire :: proc(state: ^Game_State) {
+	if .Orbit_Pulse not_in state.power_ups {
+		return
+	}
+
+	if state.orbit_fire_cd > 0 {
+		state.orbit_fire_cd -= 1
+		return
+	}
+
+	spawn_orbit_pulse(state)
+	state.orbit_fire_cd = ORBIT_PULSE_EVERY_FRAMES
+}
+
+// Moves every orbit orb by its velocity and removes ones that leave the screen.
+orbit_orb_system :: proc(state: ^Game_State) {
+	#reverse for &orb, i in state.orbit_orbs {
+		orb.pos.x += orb.vel_x
+		orb.pos.y += orb.vel_y
+
+		off_left := orb.pos.x < -ORBIT_ORB_RADIUS
+		off_right := orb.pos.x > SCREEN_WIDTH + ORBIT_ORB_RADIUS
+		off_top := orb.pos.y < -ORBIT_ORB_RADIUS
+		off_bottom := orb.pos.y > SCREEN_HEIGHT + ORBIT_ORB_RADIUS
+
+		if off_left || off_right || off_top || off_bottom {
+			ordered_remove(&state.orbit_orbs, i)
+		}
+	}
+}
+
 // Runs the non-collision world simulation for a single Playing frame: time,
 // scroll, move, spawn, cleanup. Collisions are a separate step so hit logic
 // stays isolated (like separating domain services from controllers).
@@ -384,6 +453,8 @@ update_world :: proc(state: ^Game_State) {
 	advance_drift_band(state)
 	apply_world_scroll(state)
 	projectile_system(state)
+	orbit_pulse_fire(state)
+	orbit_orb_system(state)
 	block_drift(state)
 	spawn_block(state)
 	update_clouds(state)

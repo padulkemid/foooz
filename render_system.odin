@@ -65,6 +65,14 @@ draw_world_layers :: proc(state: ^Game_State) {
 		)
 	}
 
+	for orb in state.orbit_orbs {
+		rl.DrawCircleV(
+			rl.Vector2{orb.pos.x, orb.pos.y},
+			ORBIT_ORB_RADIUS,
+			rl.BEIGE,
+		)
+	}
+
 	for pickup in state.pickups {
 		rl.DrawCircleV(
 			rl.Vector2{pickup.pos.x, pickup.pos.y},

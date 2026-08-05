@@ -40,6 +40,7 @@ TEST_DRIFT_VEL_Y :: f32(0.5)
 make_test_state :: proc() -> Game_State {
 	return Game_State {
 		projectiles = make([dynamic]Projectile),
+		orbit_orbs = make([dynamic]Orbit_Orb),
 		blocks = make([dynamic]Block),
 		clouds = make([dynamic]Cloud),
 		hits = make([dynamic]Hit_Effect),
@@ -54,6 +55,7 @@ make_test_state :: proc() -> Game_State {
 // Releases everything `make_test_state` allocated.
 delete_test_state :: proc(state: ^Game_State) {
 	delete(state.projectiles)
+	delete(state.orbit_orbs)
 	delete(state.blocks)
 	delete(state.clouds)
 	delete(state.hits)
@@ -350,4 +352,22 @@ beige_hit_scores_and_drops_pickup :: proc(t: ^testing.T) {
 	testing.expect_value(t, state.green_kills, 0)
 	testing.expect_value(t, len(state.pickups), 1)
 	testing.expect_value(t, state.pickups[0].kind, Power_Up.Orbit_Pulse)
+}
+
+// Locks: an orbit orb destroys one Block on contact and is consumed (no pierce).
+@(test)
+orbit_orb_hit_destroys_one_block :: proc(t: ^testing.T) {
+	state := make_test_state()
+	defer delete_test_state(&state)
+
+	append(&state.orbit_orbs, Orbit_Orb{pos = TEST_POS_ON_SCREEN})
+	append(&state.blocks, Block{kind = .Green, pos = TEST_POS_ON_SCREEN})
+	append(&state.blocks, Block{kind = .Green, pos = Position{x = 300, y = 300}})
+
+	orbit_orb_block_hits(&state)
+
+	testing.expect_value(t, len(state.orbit_orbs), 0)
+	testing.expect_value(t, len(state.blocks), 1)
+	testing.expect_value(t, state.score, BLOCK_GREEN_SCORE)
+	testing.expect_value(t, state.green_kills, 1)
 }
