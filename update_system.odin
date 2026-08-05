@@ -128,11 +128,22 @@ violet_alive :: proc(state: ^Game_State) -> bool {
 	return false
 }
 
-// Chooses Green normally; Violet when green_kills hit the cadence and none live.
+// Rolls how many green kills the next Violet cycle needs (inclusive band).
+roll_violet_threshold :: proc() -> i32 {
+	return rl.GetRandomValue(
+		BLOCK_VIOLET_GREEN_KILLS_MIN,
+		BLOCK_VIOLET_GREEN_KILLS_MAX,
+	)
+}
+
+// Chooses Green normally; Violet once this cycle's kill threshold is met and no
+// Violet is alive. Progress is never wiped by an unkilled Violet leaving the
+// screen, so a Violet that drifts away is retried on the next spawn tick.
 block_spawn_kind :: proc(state: ^Game_State) -> Block_Kind {
-	if state.green_kills >= BLOCK_VIOLET_EVERY_GREEN_KILLS && !violet_alive(state) {
+	if state.green_kills >= state.violet_threshold && !violet_alive(state) {
 		return .Violet
 	}
+
 	return .Green
 }
 
@@ -172,7 +183,9 @@ spawn_block :: proc(state: ^Game_State) {
 			})
 			if kind == .Violet {
 				state.green_kills = 0
+				state.violet_threshold = roll_violet_threshold()
 			}
+
 			return
 		}
 	}
@@ -208,19 +221,27 @@ hit_cleanup :: proc(state: ^Game_State) {
 	}
 }
 
-// Applies each Block's own drift on both axes. Deliberately unbounded: leaving
-// the screen is intended, and `block_cleanup` reaps them after. Vertical drift
-// stacks on top of world scroll.
+// Applies each Block's own drift. Vertical drift stacks on top of world scroll
+// and is deliberately unbounded — leaving the screen is intended and
+// `block_cleanup` reaps them after.
+//
+// Horizontal drift is held back until the Block has entered view (`pos.y >= 0`).
+// Blocks spawn above the top edge, so drifting sideways up there let them wander
+// out of bounds before the player ever saw them.
 block_drift :: proc(state: ^Game_State) {
 	for &block in state.blocks {
-		block.pos.x += block.vel_x
+		if block.pos.y >= 0 {
+			block.pos.x += block.vel_x
+		}
+
 		block.pos.y += block.vel_y
 	}
 }
 
 // Removes Blocks that leave any screen edge. Horizontal bounds are required or
-// sideways exits leak forever in the dynamic array. Unkilled Violet exit resets
-// green-kill progress toward the next Violet.
+// sideways exits leak forever in the dynamic array. An unkilled Violet keeps the
+// green-kill progress, so the next spawn tick offers another Violet instead of
+// making the player earn the whole cadence again.
 block_cleanup :: proc(state: ^Game_State) {
 	#reverse for block, i in state.blocks {
 		w := block_width(block.kind)
@@ -231,9 +252,6 @@ block_cleanup :: proc(state: ^Game_State) {
 		off_right := block.pos.x > SCREEN_WIDTH
 
 		if off_bottom || off_top || off_left || off_right {
-			if block.kind == .Violet {
-				state.green_kills = 0
-			}
 			ordered_remove(&state.blocks, i)
 		}
 	}

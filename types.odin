@@ -87,6 +87,8 @@ Game_State :: struct {
 	frame:            i32,
 	shot_cd:          i32,
 	green_kills:      i32,
+	// Green kills needed before the next Violet; re-rolled each cycle.
+	violet_threshold: i32,
 	drift_min:        f32,
 	drift_max:        f32,
 }

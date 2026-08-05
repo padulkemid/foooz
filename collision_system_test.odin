@@ -42,6 +42,7 @@ make_test_state :: proc() -> Game_State {
 		clouds = make([dynamic]Cloud),
 		hits = make([dynamic]Hit_Effect),
 		pickups = make([dynamic]Pickup),
+		violet_threshold = BLOCK_VIOLET_GREEN_KILLS_MAX,
 		drift_min = BLOCK_DRIFT_SPEED_MIN,
 		drift_max = BLOCK_DRIFT_SPEED_MAX,
 	}
@@ -206,7 +207,7 @@ pickup_grants_double_shot_once :: proc(t: ^testing.T) {
 	testing.expect_value(t, len(state.pickups), 0)
 }
 
-// Locks: Violet spawn kind needs 25 green kills and no living Violet.
+// Locks: Violet spawn kind needs this cycle's kill threshold and no living Violet.
 @(test)
 block_spawn_kind_respects_green_kill_cadence :: proc(t: ^testing.T) {
 	state := make_test_state()
@@ -214,26 +215,44 @@ block_spawn_kind_respects_green_kill_cadence :: proc(t: ^testing.T) {
 
 	testing.expect_value(t, block_spawn_kind(&state), Block_Kind.Green)
 
-	state.green_kills = BLOCK_VIOLET_EVERY_GREEN_KILLS
+	state.green_kills = state.violet_threshold
 	testing.expect_value(t, block_spawn_kind(&state), Block_Kind.Violet)
 
 	append(&state.blocks, Block{kind = .Violet, pos = TEST_POS_ON_SCREEN})
 	testing.expect_value(t, block_spawn_kind(&state), Block_Kind.Green)
 }
 
-// Locks: unkilled Violet leaving the screen resets green-kill progress.
+// Locks: the rolled cadence always lands inside the configured kill band.
 @(test)
-block_cleanup_resets_green_kills_on_violet_exit :: proc(t: ^testing.T) {
+roll_violet_threshold_stays_inside_band :: proc(t: ^testing.T) {
+	for _ in 0 ..< 100 {
+		value := roll_violet_threshold()
+
+		testing.expectf(
+			t,
+			value >= BLOCK_VIOLET_GREEN_KILLS_MIN &&
+			value <= BLOCK_VIOLET_GREEN_KILLS_MAX,
+			"threshold %d fell outside the configured band",
+			value,
+		)
+	}
+}
+
+// Locks: an unkilled Violet leaving the screen keeps green-kill progress, so the
+// next spawn tick can offer another Violet (the "violet never came back" bug).
+@(test)
+block_cleanup_keeps_green_kills_on_violet_exit :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	state.green_kills = 10
+	state.green_kills = state.violet_threshold
 	append(&state.blocks, Block{kind = .Violet, pos = TEST_POS_OFF_BOTTOM})
 
 	block_cleanup(&state)
 
 	testing.expect_value(t, len(state.blocks), 0)
-	testing.expect_value(t, state.green_kills, 0)
+	testing.expect_value(t, state.green_kills, state.violet_threshold)
+	testing.expect_value(t, block_spawn_kind(&state), Block_Kind.Violet)
 }
 
 // Locks: Violet drift boost keeps sign and adds the configured magnitude.

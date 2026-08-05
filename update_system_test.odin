@@ -77,7 +77,8 @@ projectiles_rise_and_expire :: proc(t: ^testing.T) {
 	testing.expect_value(t, state.projectiles[0].pos.y, alive_y - PROJECTILE_SPEED)
 }
 
-// Locks: one drift tick adds vel_x / vel_y independently on both axes.
+// Locks: one drift tick adds vel_x / vel_y independently on both axes once the
+// Block is on screen.
 @(test)
 block_drift_moves_both_axes :: proc(t: ^testing.T) {
 	state := make_test_state()
@@ -89,6 +90,22 @@ block_drift_moves_both_axes :: proc(t: ^testing.T) {
 
 	testing.expect_value(t, state.blocks[0].pos.x, TEST_POS_ON_SCREEN.x + TEST_DRIFT_VEL_X)
 	testing.expect_value(t, state.blocks[0].pos.y, TEST_POS_ON_SCREEN.y + TEST_DRIFT_VEL_Y)
+}
+
+// Locks: a Block still above the top edge falls but does not slide sideways, so
+// spawns cannot wander out of bounds before the player ever sees them.
+@(test)
+block_drift_holds_horizontal_above_screen :: proc(t: ^testing.T) {
+	state := make_test_state()
+	defer delete_test_state(&state)
+
+	start := Position{x = 100, y = -BLOCK_GREEN_HEIGHT}
+	append(&state.blocks, Block{pos = start, vel_x = TEST_DRIFT_VEL_X, vel_y = TEST_DRIFT_VEL_Y})
+
+	block_drift(&state)
+
+	testing.expect_value(t, state.blocks[0].pos.x, start.x)
+	testing.expect_value(t, state.blocks[0].pos.y, start.y + TEST_DRIFT_VEL_Y)
 }
 
 // Sub-pixel speeds are the whole reason `Position` is `f32`, so the drawn
@@ -199,6 +216,8 @@ update_clouds_scrolls_and_reaps :: proc(t: ^testing.T) {
 }
 
 // Locks: every ramp step raises the band; caps clamp min/max.
+// Compared with a tolerance because adding 0.1 in binary floating point lands a
+// hair off the decimal literal (0.70000005, not 0.7).
 @(test)
 drift_band_ramps_and_caps :: proc(t: ^testing.T) {
 	state := make_test_state()
@@ -207,8 +226,16 @@ drift_band_ramps_and_caps :: proc(t: ^testing.T) {
 	state.frame = BLOCK_DRIFT_RAMP_EVERY_FRAMES
 	advance_drift_band(&state)
 
-	testing.expect_value(t, state.drift_min, BLOCK_DRIFT_SPEED_MIN + BLOCK_DRIFT_RAMP_STEP)
-	testing.expect_value(t, state.drift_max, BLOCK_DRIFT_SPEED_MAX + BLOCK_DRIFT_RAMP_STEP)
+	testing.expect(
+		t,
+		abs(state.drift_min - (BLOCK_DRIFT_SPEED_MIN + BLOCK_DRIFT_RAMP_STEP)) < 0.0001,
+		"one ramp step must raise the band minimum",
+	)
+	testing.expect(
+		t,
+		abs(state.drift_max - (BLOCK_DRIFT_SPEED_MAX + BLOCK_DRIFT_RAMP_STEP)) < 0.0001,
+		"one ramp step must raise the band maximum",
+	)
 
 	state.drift_min = BLOCK_DRIFT_RAMP_MIN_CAP
 	state.drift_max = BLOCK_DRIFT_RAMP_MAX_CAP

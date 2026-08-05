@@ -63,8 +63,8 @@ BLOCK_VIOLET_SCORE :: 20
 // Added to each drift-axis magnitude after the normal band roll (sign kept).
 BLOCK_VIOLET_DRIFT_BONUS :: 0.25
 
-BLOCK_DRIFT_SPEED_MIN :: 0.5
-BLOCK_DRIFT_SPEED_MAX :: 2.0
+BLOCK_DRIFT_SPEED_MIN :: 0.6
+BLOCK_DRIFT_SPEED_MAX :: 2.1
 BLOCK_DRIFT_SIDES :: [2]f32{-1, 1}
 // `rl.GetRandomValue` only deals in integers, so drift speeds are drawn in
 // hundredths and scaled back down.
@@ -75,7 +75,9 @@ BLOCK_DRIFT_RAMP_STEP :: 0.1
 BLOCK_DRIFT_RAMP_MIN_CAP :: 2.0
 BLOCK_DRIFT_RAMP_MAX_CAP :: 4.0
 
-BLOCK_VIOLET_EVERY_GREEN_KILLS :: 25
+// Violet cadence is rolled per cycle inside this inclusive band of green kills.
+BLOCK_VIOLET_GREEN_KILLS_MIN :: 10
+BLOCK_VIOLET_GREEN_KILLS_MAX :: 23
 
 PICKUP_RADIUS :: 12
 

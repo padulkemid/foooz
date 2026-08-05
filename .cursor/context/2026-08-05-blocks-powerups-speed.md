@@ -43,10 +43,16 @@ for the rest of the run; cleared only by `reset_game`.
 _Avoid_: dual gun, twin fire as type names
 
 **Green-kill cadence**:
-Violet spawn eligibility every 25 Green Block kills. At most one Violet alive.
-If a Violet leaves the screen unkilled, progress toward the next 25 starts over.
-Only Green kills count.
-_Avoid_: time-only violet spawn, random every spawn roll
+Violet spawn eligibility after a rolled number of Green Block kills, drawn per
+cycle in 10–23. At most one Violet alive. Only Green kills count, and progress is
+kept if a Violet leaves the screen unkilled.
+_Avoid_: time-only violet spawn, random every spawn roll, fixed 25-kill cadence
+
+**Entry drift hold**:
+A Block spawned above the top edge falls (world scroll + vertical drift) but does
+not move horizontally until it has entered view. Sideways drift resumes at
+`pos.y >= 0`.
+_Avoid_: full drift while clipped above the screen
 
 **Drift-band ramp**:
 Difficulty lever that raises the min/max drift speeds used when **new** Blocks
@@ -59,8 +65,15 @@ _Avoid_: rewriting living Blocks’ velocity each frame, replacing spawn denser
 - Rename `Enemy` → `Block` with `Block_Kind :: enum { Green, Violet }`. Player
   stays the red player rect, not a Block kind.
 - Green +10 / Violet +20; Violet always awards +20 even after Double Shot is on.
-- Violet eligible every 25 Green kills; max one Violet alive; unkilled exit resets
-  the count toward the next Violet.
+- Violet eligible after a per-cycle rolled 10–23 Green kills; max one Violet
+  alive. **Revised 2026-08-05 (bug fix):** an unkilled Violet leaving the screen
+  no longer resets the count. The original "reset on exit" rule, combined with
+  full horizontal drift while a Block was still clipped above the top edge, let
+  Violets slide out of bounds unseen and wipe the player's progress — so after the
+  first Violet none ever appeared again.
+- Blocks hold horizontal drift until they enter view (`pos.y >= 0`), so spawns
+  cannot wander off sideways above the screen. Vertical motion is unaffected.
+- Base drift band raised to 0.6–2.1 (was 0.5–2.0) for a slightly faster pace.
 - Violet death spawns one Pickup at centre. First collect adds `.Double_Shot` to
   the power bit-set; later collects are no-ops this MVP (more powers later).
 - Double Shot uses the existing `[dynamic]Projectile` — append two shots, no

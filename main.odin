@@ -37,6 +37,7 @@ main :: proc() {
 			clouds = make([dynamic]Cloud),
 			hits = make([dynamic]Hit_Effect),
 			pickups = make([dynamic]Pickup),
+			violet_threshold = BLOCK_VIOLET_GREEN_KILLS_MAX,
 			drift_min = BLOCK_DRIFT_SPEED_MIN,
 			drift_max = BLOCK_DRIFT_SPEED_MAX,
 		},
