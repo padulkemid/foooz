@@ -35,9 +35,9 @@ responsible engineer to learn and capture odin features.
    non-obvious game math, coordinate quirks, or why-not-what — never basic
    noise. When the human is curious and we agree on an explanation, persist it
    into the relevant proc comment (or a `.cursor/context/` note if it is bigger
-   than one proc). Retrofit comments when touching a file or via an
-   `area:odin-learn` bead; no mass rewrite. Details:
-   `.cursor/context/2026-08-05-teaching-comments.md`.
+   than one proc). Do not rewrite comments in already-shipped `.odin` files —
+   teaching style applies to **new** code only, unless the human asks about an
+   old spot. Details: `.cursor/context/2026-08-05-teaching-comments.md`.
 5. please utilize odin's procedure scoping as the braces could help to read
    easily.
 6. do not change code directly, consult first before applying anything.

@@ -19,8 +19,10 @@ file reread.
    removing). Still no noise like "increment the counter".
 3. **No comment dump on every line.** Goal: read one file cold and rebuild the
    mental model without an AI sitting next to you.
-4. **Retrofit on touch**, or via a dedicated `area:odin-learn` bead — not a
-   mass rewrite of the whole repo in one go.
+4. **Existing code stays as written.** Do not rewrite comments in already-shipped
+   `.odin` files. The verbose teaching style applies to **new** code only.
+   Exception: the human explicitly asks to teach an old file, or a curiosity
+   agreement about existing code — then update that spot only.
 
 ## Curiosity path
 
