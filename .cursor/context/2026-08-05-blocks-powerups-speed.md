@@ -45,10 +45,13 @@ run-long. Cleared when the timer ends or by `reset_game`.
 _Avoid_: dual gun, twin fire as type names
 
 **Green-kill cadence**:
-Violet spawn eligibility after a rolled number of Green Block kills, drawn per
-cycle in 11–26. At most one Violet alive. Only Green kills count, and progress is
-kept if a Violet leaves the screen unkilled.
-_Avoid_: time-only violet spawn, random every spawn roll, fixed 25-kill cadence
+Violet spawn eligibility after a rolled number of *additional* Green Block kills,
+drawn per cycle in 11–26, stored as an absolute target on a rising `green_kills`
+total. At most one Violet alive. Only Green kills count; progress is kept if a
+Violet leaves unkilled, and spawning Violet no longer zeroes the counter (see
+Beige note — shared absolute targets).
+_Avoid_: time-only violet spawn, random every spawn roll, fixed 25-kill cadence,
+resetting green_kills on Violet spawn
 
 **Spawn gate**:
 The centred corridor Blocks enter and drift inside — 840 of 960px. Spawn x is
