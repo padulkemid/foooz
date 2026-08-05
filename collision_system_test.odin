@@ -77,7 +77,7 @@ test_hit :: proc(pos: Position, ttl: i32) -> Hit_Effect {
 
 // Builds a pickup centred at `pos`.
 test_pickup :: proc(pos: Position) -> Pickup {
-	return Pickup{pos = pos}
+	return Pickup{kind = .Double_Shot, pos = pos}
 }
 
 // Locks: overlapping AABBs must report a hit.
@@ -184,12 +184,14 @@ violet_hit_scores_and_drops_pickup :: proc(t: ^testing.T) {
 
 	testing.expect_value(t, state.score, BLOCK_VIOLET_SCORE)
 	testing.expect_value(t, len(state.pickups), 1)
+	testing.expect_value(t, state.pickups[0].kind, Power_Up.Double_Shot)
 	testing.expect_value(t, state.pickups[0].pos.x, TEST_POS_ON_SCREEN.x + BLOCK_VIOLET_WIDTH / 2)
 	testing.expect_value(t, state.pickups[0].pos.y, TEST_POS_ON_SCREEN.y + BLOCK_VIOLET_HEIGHT / 2)
 	testing.expect_value(t, state.green_kills, 0)
 }
 
-// Locks: first pickup grants Double Shot; a second pickup is a no-op for powers.
+// Locks: first Violet pickup grants Double Shot with a full 4s timer; a second
+// collect refreshes the timer instead of no-oping.
 @(test)
 pickup_grants_double_shot_once :: proc(t: ^testing.T) {
 	state := make_test_state()
@@ -202,12 +204,51 @@ pickup_grants_double_shot_once :: proc(t: ^testing.T) {
 
 	testing.expect(t, .Double_Shot in state.power_ups, "first pickup must grant Double Shot")
 	testing.expect_value(t, len(state.pickups), 0)
+	testing.expect_value(t, state.double_shot_ttl, POWER_DOUBLE_SHOT_DURATION_FRAMES)
 
+	state.double_shot_ttl = 10
 	append(&state.pickups, test_pickup(Position{x = 125, y = 125}))
 	player_pickup_hits(&state)
 
 	testing.expect(t, .Double_Shot in state.power_ups, "power must remain after second pickup")
+	testing.expect_value(t, state.double_shot_ttl, POWER_DOUBLE_SHOT_DURATION_FRAMES)
 	testing.expect_value(t, len(state.pickups), 0)
+}
+
+// Locks: Beige pickup grants Orbit Pulse and refreshes its 2s timer.
+@(test)
+pickup_grants_orbit_pulse :: proc(t: ^testing.T) {
+	state := make_test_state()
+	defer delete_test_state(&state)
+
+	state.player = TEST_POS_ON_SCREEN
+	append(&state.pickups, Pickup{kind = .Orbit_Pulse, pos = Position{x = 125, y = 125}})
+
+	player_pickup_hits(&state)
+
+	testing.expect(t, .Orbit_Pulse in state.power_ups, "Beige pickup must grant Orbit Pulse")
+	testing.expect_value(t, state.orbit_pulse_ttl, POWER_ORBIT_PULSE_DURATION_FRAMES)
+	testing.expect(t, .Double_Shot not_in state.power_ups, "Orbit Pulse must not grant Double Shot")
+}
+
+// Locks: timed powers fall off the bit-set when their TTL reaches zero.
+@(test)
+tick_power_timers_expire_powers :: proc(t: ^testing.T) {
+	state := make_test_state()
+	defer delete_test_state(&state)
+
+	grant_power(&state, .Double_Shot)
+	grant_power(&state, .Orbit_Pulse)
+	state.double_shot_ttl = 1
+	state.orbit_pulse_ttl = 2
+
+	tick_power_timers(&state)
+	testing.expect(t, .Double_Shot not_in state.power_ups, "Double Shot must expire at ttl 0")
+	testing.expect(t, .Orbit_Pulse in state.power_ups, "Orbit Pulse must still be active")
+	testing.expect_value(t, state.orbit_pulse_ttl, 1)
+
+	tick_power_timers(&state)
+	testing.expect(t, .Orbit_Pulse not_in state.power_ups, "Orbit Pulse must expire at ttl 0")
 }
 
 // Locks: Violet spawn needs its kill threshold and no living Violet; Beige wins
@@ -308,4 +349,5 @@ beige_hit_scores_and_drops_pickup :: proc(t: ^testing.T) {
 	testing.expect_value(t, state.score, BLOCK_BEIGE_SCORE)
 	testing.expect_value(t, state.green_kills, 0)
 	testing.expect_value(t, len(state.pickups), 1)
+	testing.expect_value(t, state.pickups[0].kind, Power_Up.Orbit_Pulse)
 }

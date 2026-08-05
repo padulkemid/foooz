@@ -302,6 +302,8 @@ reset_game :: proc(state: ^Game_State) {
 	state.green_kills = 0
 	state.violet_threshold = roll_violet_threshold()
 	state.beige_threshold = roll_beige_threshold()
+	state.double_shot_ttl = 0
+	state.orbit_pulse_ttl = 0
 	state.drift_min = BLOCK_DRIFT_SPEED_MIN
 	state.drift_max = BLOCK_DRIFT_SPEED_MAX
 }

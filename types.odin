@@ -60,18 +60,20 @@ Hit_Effect :: struct {
 	ttl: i32,
 }
 
-// Collectible dropped by a Violet or Beige Block. Circle in world space; scrolls
-// with the run and grants a Power_Up on player overlap.
-Pickup :: struct {
-	pos: Position,
-}
-
-// Named run abilities. Stored as a bit_set so later powers can stack.
+// Named run abilities. Stored as a bit_set so powers can stack.
 Power_Up :: enum {
 	Double_Shot,
+	Orbit_Pulse,
 }
 
 Power_Ups :: bit_set[Power_Up]
+
+// Collectible dropped by a Violet or Beige Block. `kind` chooses which power
+// collecting it grants (and the circle tint). Scrolls with the run.
+Pickup :: struct {
+	kind: Power_Up,
+	pos:  Position,
+}
 
 // All mutable gameplay data for one run. Lives inside `App_State.game` so Menu
 // / Pause can keep the same allocations. Think "session model", not a Flutter
@@ -91,8 +93,22 @@ Game_State :: struct {
 	// Green kills needed before the next Violet / Beige; re-rolled each cycle.
 	violet_threshold: i32,
 	beige_threshold:  i32,
+	// Frames left on each timed power; 0 when that power is inactive.
+	double_shot_ttl:  i32,
+	orbit_pulse_ttl:  i32,
 	drift_min:        f32,
 	drift_max:        f32,
+}
+
+// Tint for a Pickup circle — matches the power it grants.
+pickup_color :: proc(kind: Power_Up) -> rl.Color {
+	switch kind {
+	case .Double_Shot:
+		return rl.VIOLET
+	case .Orbit_Pulse:
+		return rl.BEIGE
+	}
+	return rl.VIOLET
 }
 
 // Returns the Block's width in pixels for its kind.

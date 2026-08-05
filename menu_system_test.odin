@@ -60,7 +60,9 @@ reset_game_clears_gameplay_keeps_clouds :: proc(t: ^testing.T) {
 	state.frame = 4321
 	state.shot_cd = 3
 	state.player = TEST_POS_ORIGIN
-	state.power_ups = {.Double_Shot}
+	state.power_ups = {.Double_Shot, .Orbit_Pulse}
+	state.double_shot_ttl = 40
+	state.orbit_pulse_ttl = 20
 	state.green_kills = 20
 	state.violet_threshold = 999
 	state.beige_threshold = 999
@@ -95,6 +97,9 @@ reset_game_clears_gameplay_keeps_clouds :: proc(t: ^testing.T) {
 	testing.expect_value(t, state.drift_min, BLOCK_DRIFT_SPEED_MIN)
 	testing.expect_value(t, state.drift_max, BLOCK_DRIFT_SPEED_MAX)
 	testing.expect(t, .Double_Shot not_in state.power_ups, "reset must clear Double Shot")
+	testing.expect(t, .Orbit_Pulse not_in state.power_ups, "reset must clear Orbit Pulse")
+	testing.expect_value(t, state.double_shot_ttl, 0)
+	testing.expect_value(t, state.orbit_pulse_ttl, 0)
 	testing.expect_value(t, state.player.x, f32((SCREEN_WIDTH / 2) - RECT_WIDTH))
 	testing.expect_value(t, state.player.y, f32((SCREEN_HEIGHT / 2) - RECT_HEIGHT))
 }

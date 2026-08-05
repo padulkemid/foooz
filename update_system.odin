@@ -349,6 +349,28 @@ update_clouds :: proc(state: ^Game_State) {
 	cloud_cleanup(state)
 }
 
+// Counts down timed powers and removes them from the bit-set when TTL hits zero.
+// Double Shot then falls back to a single SPACE shot; Orbit Pulse stops new pulses.
+tick_power_timers :: proc(state: ^Game_State) {
+	if .Double_Shot in state.power_ups {
+		state.double_shot_ttl -= 1
+
+		if state.double_shot_ttl <= 0 {
+			state.power_ups -= {.Double_Shot}
+			state.double_shot_ttl = 0
+		}
+	}
+
+	if .Orbit_Pulse in state.power_ups {
+		state.orbit_pulse_ttl -= 1
+
+		if state.orbit_pulse_ttl <= 0 {
+			state.power_ups -= {.Orbit_Pulse}
+			state.orbit_pulse_ttl = 0
+		}
+	}
+}
+
 // Runs the non-collision world simulation for a single Playing frame: time,
 // scroll, move, spawn, cleanup. Collisions are a separate step so hit logic
 // stays isolated (like separating domain services from controllers).
@@ -357,6 +379,8 @@ update_world :: proc(state: ^Game_State) {
 	if state.shot_cd > 0 {
 		state.shot_cd -= 1
 	}
+
+	tick_power_timers(state)
 	advance_drift_band(state)
 	apply_world_scroll(state)
 	projectile_system(state)

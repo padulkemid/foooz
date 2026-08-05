@@ -69,7 +69,7 @@ draw_world_layers :: proc(state: ^Game_State) {
 		rl.DrawCircleV(
 			rl.Vector2{pickup.pos.x, pickup.pos.y},
 			PICKUP_RADIUS,
-			rl.VIOLET,
+			pickup_color(pickup.kind),
 		)
 	}
 

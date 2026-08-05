@@ -38,10 +38,18 @@ circle_rect_overlaps :: proc(circle: Circle, rect: Rect) -> bool {
 	return dx * dx + dy * dy <= circle.radius * circle.radius
 }
 
-// Spawns a Pickup at the centre of a destroyed Violet or Beige Block.
+// Spawns a Pickup at the centre of a destroyed Violet or Beige Block. Kind
+// matches the power that Block grants (Violet → Double Shot, Beige → Orbit Pulse).
 spawn_pickup_at_block :: proc(state: ^Game_State, block: Block) {
+	power: Power_Up = .Double_Shot
+
+	if block.kind == .Beige {
+		power = .Orbit_Pulse
+	}
+
 	append(&state.pickups, Pickup{
-		pos = Position{
+		kind = power,
+		pos  = Position{
 			x = block.pos.x + (block_width(block.kind) / 2),
 			y = block.pos.y + (block_height(block.kind) / 2),
 		},
@@ -99,8 +107,20 @@ projectile_block_hits :: proc(state: ^Game_State) {
 	}
 }
 
-// Collects pickups that overlap the player. First Double Shot grants the power;
-// later collects are no-ops but still remove the pickup.
+// Starts or refreshes a timed power: add it to the bit-set and reset its TTL.
+grant_power :: proc(state: ^Game_State, power: Power_Up) {
+	state.power_ups += {power}
+
+	switch power {
+	case .Double_Shot:
+		state.double_shot_ttl = POWER_DOUBLE_SHOT_DURATION_FRAMES
+	case .Orbit_Pulse:
+		state.orbit_pulse_ttl = POWER_ORBIT_PULSE_DURATION_FRAMES
+	}
+}
+
+// Collects pickups that overlap the player and grants / refreshes that pickup's
+// power duration. The pickup is always removed.
 player_pickup_hits :: proc(state: ^Game_State) {
 	#reverse for pickup, i in state.pickups {
 		circle := Circle{
@@ -114,10 +134,7 @@ player_pickup_hits :: proc(state: ^Game_State) {
 		}
 
 		if circle_rect_overlaps(circle, player_rect) {
-			if .Double_Shot not_in state.power_ups {
-				state.power_ups += {.Double_Shot}
-			}
-
+			grant_power(state, pickup.kind)
 			ordered_remove(&state.pickups, i)
 		}
 	}
