@@ -301,8 +301,8 @@ reset_game :: proc(state: ^Game_State) {
 	state.shot_cd = 0
 	state.power_ups = {}
 	state.green_kills = 0
-	state.violet_threshold = roll_violet_threshold()
-	state.beige_threshold = roll_beige_threshold()
+	schedule_violet(state)
+	schedule_beige(state)
 	state.double_shot_ttl = 0
 	state.orbit_pulse_ttl = 0
 	state.orbit_fire_cd = 0

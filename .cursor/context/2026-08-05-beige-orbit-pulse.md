@@ -48,12 +48,14 @@ so the drop is readable. Collect grants / refreshes that power’s duration.
 _Avoid_: one pickup type that always grants Double Shot
 
 **Beige-kill cadence**:
-Beige spawn eligibility after a rolled number of Green Block kills, drawn per
-cycle in 13–28 (Violet’s 11–26 band shifted +2). Shares the same `green_kills`
-counter with Violet. At most one Beige alive. If both Beige and Violet are
-eligible on the same spawn tick, prefer Beige. Spawning either power Block resets
-`green_kills` and re-rolls that kind’s threshold.
-_Avoid_: separate counters per kind, time-only beige spawn
+Beige spawn eligibility after a rolled number of *additional* Green Block kills,
+drawn per cycle in 13–28 (Violet’s 11–26 band shifted +2). Both kinds read the
+same rising `green_kills` total and store an **absolute** target
+(`green_kills + roll`). Spawning one kind only reschedules that kind — it never
+resets the counter — so Violet cannot starve Beige. At most one Beige alive. If
+both are eligible on the same spawn tick, prefer Beige.
+_Avoid_: resetting green_kills on power-Block spawn, separate counters per kind,
+time-only beige spawn
 
 ## Decisions
 
@@ -71,9 +73,12 @@ _Avoid_: separate counters per kind, time-only beige spawn
   adds the power to the bit-set and starts/refreshes its duration timer.
 - HUD: stack two duration bars under the score (Double Shot VIOLET above, Orbit
   Pulse BEIGE below); omit a bar when that power is inactive.
-- Beige cadence 13–28 green kills; shared `green_kills` with Violet; max one of
-  each power Block alive; Beige preferred if both eligible; spawn resets progress
-  for that kind’s threshold re-roll.
+- Beige cadence 13–28 additional green kills; Violet 11–26; both read one rising
+  `green_kills` total with absolute targets. **Revised 2026-08-05 (bug fix):**
+  spawning a power Block no longer resets `green_kills` — that let Violet (lower
+  band) always fire first and wipe progress before Beige could ever qualify.
+  Each kind now sets `threshold = green_kills + roll(band)` only for itself.
+  Max one of each power Block alive; Beige preferred if both eligible.
 - `reset_game` clears both powers, both timers, beige threshold, and orbit orbs.
 - Work split: (1) Beige Block kind + cadence, (2) timed powers + Pickup kind +
   HUD bars (includes Double Shot 4s change), (3) Orbit Pulse orbs + collision.

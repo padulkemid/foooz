@@ -95,7 +95,9 @@ BLOCK_DRIFT_RAMP_MAX_CAP :: 4.0
 BLOCK_VIOLET_GREEN_KILLS_MIN :: 11
 BLOCK_VIOLET_GREEN_KILLS_MAX :: 26
 
-// Beige cadence is Violet's band shifted +2 — rarer, same shared green_kills.
+// Beige cadence is Violet's band shifted +2 — rarer. Both kinds read the same
+// rising `green_kills` total; each stores an absolute target so one spawn cannot
+// wipe the other's progress.
 BLOCK_BEIGE_GREEN_KILLS_MIN :: 13
 BLOCK_BEIGE_GREEN_KILLS_MAX :: 28
 

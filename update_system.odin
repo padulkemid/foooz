@@ -154,7 +154,7 @@ beige_alive :: proc(state: ^Game_State) -> bool {
 	return false
 }
 
-// Rolls how many green kills the next Violet cycle needs (inclusive band).
+// Rolls how many *additional* green kills until the next Violet (inclusive band).
 roll_violet_threshold :: proc() -> i32 {
 	return rl.GetRandomValue(
 		BLOCK_VIOLET_GREEN_KILLS_MIN,
@@ -162,7 +162,7 @@ roll_violet_threshold :: proc() -> i32 {
 	)
 }
 
-// Rolls how many green kills the next Beige cycle needs (inclusive band).
+// Rolls how many *additional* green kills until the next Beige (inclusive band).
 roll_beige_threshold :: proc() -> i32 {
 	return rl.GetRandomValue(
 		BLOCK_BEIGE_GREEN_KILLS_MIN,
@@ -170,9 +170,19 @@ roll_beige_threshold :: proc() -> i32 {
 	)
 }
 
-// Chooses Green normally. Prefers Beige over Violet when both are eligible and
-// not already alive. Shared green_kills progress is never wiped by an unkilled
-// power Block leaving the screen — the next spawn tick retries.
+// Sets the next Violet absolute target from the current green-kill total.
+schedule_violet :: proc(state: ^Game_State) {
+	state.violet_threshold = state.green_kills + roll_violet_threshold()
+}
+
+// Sets the next Beige absolute target from the current green-kill total.
+schedule_beige :: proc(state: ^Game_State) {
+	state.beige_threshold = state.green_kills + roll_beige_threshold()
+}
+
+// Chooses Green normally. Prefers Beige over Violet when both absolute targets
+// are met and not already alive. `green_kills` only goes up (and resets on a new
+// run) — spawning a power Block never wipes the other kind's progress.
 block_spawn_kind :: proc(state: ^Game_State) -> Block_Kind {
 	if state.green_kills >= state.beige_threshold && !beige_alive(state) {
 		return .Beige
@@ -221,13 +231,11 @@ spawn_block :: proc(state: ^Game_State) {
 				vel_y = vel_y,
 			})
 			if kind == .Violet {
-				state.green_kills = 0
-				state.violet_threshold = roll_violet_threshold()
+				schedule_violet(state)
 			}
 
 			if kind == .Beige {
-				state.green_kills = 0
-				state.beige_threshold = roll_beige_threshold()
+				schedule_beige(state)
 			}
 
 			return

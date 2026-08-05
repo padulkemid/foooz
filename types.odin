@@ -99,7 +99,8 @@ Game_State :: struct {
 	frame:              i32,
 	shot_cd:            i32,
 	green_kills:        i32,
-	// Green kills needed before the next Violet / Beige; re-rolled each cycle.
+	// Absolute green-kill targets for the next Violet / Beige. Never reset the
+	// shared counter — each kind advances only its own target after it spawns.
 	violet_threshold:   i32,
 	beige_threshold:    i32,
 	// Frames left on each timed power; 0 when that power is inactive.

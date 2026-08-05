@@ -253,8 +253,8 @@ tick_power_timers_expire_powers :: proc(t: ^testing.T) {
 	testing.expect(t, .Orbit_Pulse not_in state.power_ups, "Orbit Pulse must expire at ttl 0")
 }
 
-// Locks: Violet spawn needs its kill threshold and no living Violet; Beige wins
-// when both thresholds are met and neither power Block is alive.
+// Locks: Violet spawn needs its absolute kill target and no living Violet; Beige
+// wins when both targets are met and neither power Block is alive.
 @(test)
 block_spawn_kind_respects_green_kill_cadence :: proc(t: ^testing.T) {
 	state := make_test_state()
@@ -275,6 +275,50 @@ block_spawn_kind_respects_green_kill_cadence :: proc(t: ^testing.T) {
 
 	append(&state.blocks, Block{kind = .Beige, pos = TEST_POS_ON_SCREEN})
 	testing.expect_value(t, block_spawn_kind(&state), Block_Kind.Violet)
+}
+
+// Locks: scheduling a Violet advances only its absolute target; green_kills and
+// the Beige target stay put so Beige can still catch up on the shared total.
+@(test)
+schedule_violet_keeps_green_kills_and_beige_target :: proc(t: ^testing.T) {
+	state := make_test_state()
+	defer delete_test_state(&state)
+
+	state.green_kills = 40
+	state.beige_threshold = 55
+	schedule_violet(&state)
+
+	testing.expect_value(t, state.green_kills, 40)
+	testing.expect_value(t, state.beige_threshold, 55)
+	testing.expectf(
+		t,
+		state.violet_threshold >= 40 + BLOCK_VIOLET_GREEN_KILLS_MIN &&
+		state.violet_threshold <= 40 + BLOCK_VIOLET_GREEN_KILLS_MAX,
+		"violet target %d not green_kills + band",
+		state.violet_threshold,
+	)
+}
+
+// Locks: spawning a Violet does not wipe green_kills, so a pending Beige target
+// can still be reached on the same rising counter.
+@(test)
+spawn_violet_does_not_wipe_beige_progress :: proc(t: ^testing.T) {
+	state := make_test_state()
+	defer delete_test_state(&state)
+
+	state.player = Position{x = 0, y = SCREEN_HEIGHT - RECT_HEIGHT}
+	state.green_kills = 20
+	state.violet_threshold = 20
+	state.beige_threshold = 30
+	state.frame = BLOCK_SPAWN_START_FRAMES
+
+	spawn_block(&state)
+
+	testing.expect_value(t, len(state.blocks), 1)
+	testing.expect_value(t, state.blocks[0].kind, Block_Kind.Violet)
+	testing.expect_value(t, state.green_kills, 20)
+	testing.expect_value(t, state.beige_threshold, 30)
+	testing.expect(t, state.violet_threshold > 20, "violet must reschedule past current kills")
 }
 
 // Locks: the rolled Violet cadence always lands inside its kill band.
