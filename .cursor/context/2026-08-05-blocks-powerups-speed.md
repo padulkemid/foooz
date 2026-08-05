@@ -1,0 +1,73 @@
+# Blocks, pickups, and speed ramp
+
+Scope agreed 2026-08-05 after grill. Work is epic `foooz-jwi` with children
+`foooz-jwi.1` (kinds), `foooz-jwi.2` (pickup + Double Shot), `foooz-jwi.3`
+(speed ramp). This note holds shared understanding only — no task lists.
+
+Supersedes the **spawn-rate difficulty** “avoid speed scaling” rule from
+`2026-07-22-mvp-enemy-loop.md` / `2026-08-04-menu-and-drifting-enemies.md`: this
+MVP keeps spawn denser **and** raises drift speed over time.
+
+## Language
+
+**Block**:
+A drifting hostile rectangle in the run. Code type renamed from `Enemy`, with a
+kind that chooses size, color, score, and drop behaviour.
+_Avoid_: Enemy (retired as the type name), Block for the player
+
+**Green Block**:
+The common Block — 40×40, `rl.GREEN`, +10 score, no pickup on death. Same drift
+band as today’s enemies.
+_Avoid_: normal enemy, basic enemy, default block
+
+**Violet Block**:
+The rarer Block — 50×50, `rl.VIOLET`, +20 score, drops a Pickup on death. Each
+drift axis gets +0.25 px/frame on top of the normal roll (slightly faster).
+_Avoid_: boss, power enemy, purple block (say Violet)
+
+**Pickup**:
+A small filled circle (~radius 12) spawned at a Violet Block’s death centre.
+World-scrolls with the run; no own drift. Player overlap collects it; leaving
+the bottom despawns it.
+_Avoid_: power orb as a second name in docs (Pickup is canonical), magnet item
+
+**Power_Up**:
+One unlockable run ability, named in an enum. Active powers live in a
+`bit_set[Power_Up]` on `Game_State` so later powers can stack.
+_Avoid_: boolean flags per power, single exclusive enum for “current power”
+
+**Double Shot**:
+The first `Power_Up`. While active, each fire appends two projectiles on the
+player’s top edge (left/right inset ~8px) into the same projectile list. Lasts
+for the rest of the run; cleared only by `reset_game`.
+_Avoid_: dual gun, twin fire as type names
+
+**Green-kill cadence**:
+Violet spawn eligibility every 25 Green Block kills. At most one Violet alive.
+If a Violet leaves the screen unkilled, progress toward the next 25 starts over.
+Only Green kills count.
+_Avoid_: time-only violet spawn, random every spawn roll
+
+**Drift-band ramp**:
+Difficulty lever that raises the min/max drift speeds used when **new** Blocks
+roll velocity. Already-alive Blocks keep spawn-time vel. Runs alongside spawn-rate
+difficulty.
+_Avoid_: rewriting living Blocks’ velocity each frame, replacing spawn denser
+
+## Decisions
+
+- Rename `Enemy` → `Block` with `Block_Kind :: enum { Green, Violet }`. Player
+  stays the red player rect, not a Block kind.
+- Green +10 / Violet +20; Violet always awards +20 even after Double Shot is on.
+- Violet eligible every 25 Green kills; max one Violet alive; unkilled exit resets
+  the count toward the next Violet.
+- Violet death spawns one Pickup at centre. First collect adds `.Double_Shot` to
+  the power bit-set; later collects are no-ops this MVP (more powers later).
+- Double Shot uses the existing `[dynamic]Projectile` — append two shots, no
+  second array.
+- Keep current spawn-interval shrinking. Add drift-band ramp: every 360 frames,
+  +0.1 to min and max; caps min 2.0 / max 4.0; new rolls only.
+- `reset_game` clears power_ups, green-kill counter, and ramp progress; shared
+  sky still kept.
+- Work split: (1) rename + kinds + Violet visuals/score/speed bonus, (2) Pickup +
+  Double Shot + green-kill cadence, (3) drift-band ramp. (2) and (3) depend on (1).
