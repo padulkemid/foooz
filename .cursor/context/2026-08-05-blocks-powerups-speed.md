@@ -44,7 +44,7 @@ _Avoid_: dual gun, twin fire as type names
 
 **Green-kill cadence**:
 Violet spawn eligibility after a rolled number of Green Block kills, drawn per
-cycle in 10–23. At most one Violet alive. Only Green kills count, and progress is
+cycle in 5–8. At most one Violet alive. Only Green kills count, and progress is
 kept if a Violet leaves the screen unkilled.
 _Avoid_: time-only violet spawn, random every spawn roll, fixed 25-kill cadence
 
@@ -86,6 +86,12 @@ _Avoid_: rewriting living Blocks’ velocity each frame, replacing spawn denser
   bottom is still how a Block leaves. Clamp, not bounce.
 - Base drift band raised to 0.7–2.2 (was 0.5–2.0) and the opening spawn interval
   shortened to 70 frames (was 90) for a livelier start.
+- **Revised 2026-08-05 (bug fix):** upward `vel_y` is clamped so world scroll plus
+  drift always descends at least `BLOCK_MIN_FALL_SPEED`. Rolling `vel_y` freely
+  in a band wider than the scroll speed let Blocks hover or climb, and a hovering
+  Violet never left the screen — which kept `violet_alive` true and stopped every
+  later Violet from spawning.
+- Cadence band narrowed to 5–8 green kills (was 10–23, originally a fixed 25).
 - Violet death spawns one Pickup at centre. First collect adds `.Double_Shot` to
   the power bit-set; later collects are no-ops this MVP (more powers later).
 - Double Shot uses the existing `[dynamic]Projectile` — append two shots, no

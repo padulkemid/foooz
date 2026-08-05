@@ -107,15 +107,31 @@ boost_violet_drift :: proc(value: f32) -> f32 {
 	return value + BLOCK_VIOLET_DRIFT_BONUS
 }
 
+// Keeps upward drift from cancelling the world scroll. `vel_y` is free to be
+// negative — a Block may fall slower than the world — but never so negative that
+// the Block hovers or climbs, which also strands a Violet on screen forever and
+// blocks the next one from spawning.
+limit_upward_drift :: proc(vel_y: f32) -> f32 {
+	slowest := f32(BLOCK_MIN_FALL_SPEED - WORLD_SCROLL_SPEED)
+
+	if vel_y < slowest {
+		return slowest
+	}
+
+	return vel_y
+}
+
 // Rolls vel_x / vel_y for a new Block; Violet gets +0.25 magnitude per axis.
 block_spawn_velocity :: proc(state: ^Game_State, kind: Block_Kind) -> (f32, f32) {
 	vel_x := random_drift(state)
 	vel_y := random_drift(state)
+
 	if kind == .Violet {
 		vel_x = boost_violet_drift(vel_x)
 		vel_y = boost_violet_drift(vel_y)
 	}
-	return vel_x, vel_y
+
+	return vel_x, limit_upward_drift(vel_y)
 }
 
 // True when a Violet is already in the blocks list (max one alive).

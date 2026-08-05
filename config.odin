@@ -71,6 +71,10 @@ BLOCK_DRIFT_SPEED_MAX :: 2.2
 BLOCK_GATE_WIDTH :: 480
 BLOCK_GATE_LEFT :: (SCREEN_WIDTH - BLOCK_GATE_WIDTH) / 2
 BLOCK_GATE_RIGHT :: BLOCK_GATE_LEFT + BLOCK_GATE_WIDTH
+
+// Slowest a Block may descend once world scroll and its own vel_y are combined.
+// Upward drift can otherwise cancel the scroll and leave a Block hovering.
+BLOCK_MIN_FALL_SPEED :: 0.5
 BLOCK_DRIFT_SIDES :: [2]f32{-1, 1}
 // `rl.GetRandomValue` only deals in integers, so drift speeds are drawn in
 // hundredths and scaled back down.
@@ -82,8 +86,8 @@ BLOCK_DRIFT_RAMP_MIN_CAP :: 2.0
 BLOCK_DRIFT_RAMP_MAX_CAP :: 4.0
 
 // Violet cadence is rolled per cycle inside this inclusive band of green kills.
-BLOCK_VIOLET_GREEN_KILLS_MIN :: 10
-BLOCK_VIOLET_GREEN_KILLS_MAX :: 23
+BLOCK_VIOLET_GREEN_KILLS_MIN :: 5
+BLOCK_VIOLET_GREEN_KILLS_MAX :: 8
 
 PICKUP_RADIUS :: 12
 

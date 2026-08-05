@@ -109,6 +109,29 @@ block_drift_clamps_to_gate :: proc(t: ^testing.T) {
 	testing.expect_value(t, state.blocks[1].pos.x, right_limit)
 }
 
+// Locks: a rolled velocity always descends at least BLOCK_MIN_FALL_SPEED once the
+// world scroll is added, so no Block can hover or climb.
+@(test)
+spawn_velocity_always_descends :: proc(t: ^testing.T) {
+	state := make_test_state()
+	defer delete_test_state(&state)
+
+	state.drift_min = BLOCK_DRIFT_RAMP_MIN_CAP
+	state.drift_max = BLOCK_DRIFT_RAMP_MAX_CAP
+
+	for _ in 0 ..< 200 {
+		_, vel_y := block_spawn_velocity(&state, .Violet)
+		fall := WORLD_SCROLL_SPEED + vel_y
+
+		testing.expectf(
+			t,
+			fall >= BLOCK_MIN_FALL_SPEED,
+			"net fall speed %f dropped below the floor",
+			fall,
+		)
+	}
+}
+
 // Locks: spawns always enter through the centre gate, never the far edges.
 @(test)
 spawn_block_stays_inside_gate :: proc(t: ^testing.T) {
