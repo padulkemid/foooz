@@ -44,22 +44,17 @@ _Avoid_: dual gun, twin fire as type names
 
 **Green-kill cadence**:
 Violet spawn eligibility after a rolled number of Green Block kills, drawn per
-cycle in 5–8. At most one Violet alive. Only Green kills count, and progress is
+cycle in 11–26. At most one Violet alive. Only Green kills count, and progress is
 kept if a Violet leaves the screen unkilled.
 _Avoid_: time-only violet spawn, random every spawn roll, fixed 25-kill cadence
 
-**Entry drift hold**:
-A Block spawned above the top edge falls (world scroll + vertical drift) but does
-not move horizontally until it has entered view. Sideways drift resumes at
-`pos.y >= 0`.
-_Avoid_: full drift while clipped above the screen
-
 **Spawn gate**:
 The centred corridor Blocks enter and drift inside — half the screen wide. Spawn x
-is drawn inside it, and once in view a Block's sideways drift is clamped to it, so
-reaching a gate edge stops the horizontal motion and the Block keeps falling
-straight down.
-_Avoid_: full-width spawns, bouncing off the gate edge, blocks exiting sideways
+is drawn inside it, and sideways drift is always clamped to it (including while
+still above the top edge), so reaching a gate edge stops the horizontal motion and
+the Block keeps falling straight down. Blocks enter view already moving.
+_Avoid_: full-width spawns, bouncing off the gate edge, blocks exiting sideways,
+holding horizontal drift until `y >= 0`
 
 **Drift-band ramp**:
 Difficulty lever that raises the min/max drift speeds used when **new** Blocks
@@ -72,26 +67,25 @@ _Avoid_: rewriting living Blocks’ velocity each frame, replacing spawn denser
 - Rename `Enemy` → `Block` with `Block_Kind :: enum { Green, Violet }`. Player
   stays the red player rect, not a Block kind.
 - Green +10 / Violet +20; Violet always awards +20 even after Double Shot is on.
-- Violet eligible after a per-cycle rolled 10–23 Green kills; max one Violet
+- Violet eligible after a per-cycle rolled Green-kill cadence; max one Violet
   alive. **Revised 2026-08-05 (bug fix):** an unkilled Violet leaving the screen
   no longer resets the count. The original "reset on exit" rule, combined with
   full horizontal drift while a Block was still clipped above the top edge, let
   Violets slide out of bounds unseen and wipe the player's progress — so after the
   first Violet none ever appeared again.
-- Blocks hold horizontal drift until they enter view (`pos.y >= 0`), so spawns
-  cannot wander off sideways above the screen. Vertical motion is unaffected.
 - **Revised 2026-08-05:** Blocks spawn inside a centred 480px gate and their
-  horizontal drift is clamped to it. This retires the "free to travel out of
-  screen bounds" part of **Drifting enemy** for the sides only — falling off the
-  bottom is still how a Block leaves. Clamp, not bounce.
-- Base drift band raised to 0.7–2.2 (was 0.5–2.0) and the opening spawn interval
-  shortened to 70 frames (was 90) for a livelier start.
+  horizontal drift is always clamped to it, including above the top edge. Entry
+  no longer holds sideways motion — that felt like early stopping. Clamp, not
+  bounce. Falling off the bottom is still how a Block leaves.
+- Opening spawn interval shortened to 45 frames; base drift band raised to
+  1.0–2.5; min net fall speed raised to 1.0 so early Blocks feel alive on entry.
 - **Revised 2026-08-05 (bug fix):** upward `vel_y` is clamped so world scroll plus
   drift always descends at least `BLOCK_MIN_FALL_SPEED`. Rolling `vel_y` freely
   in a band wider than the scroll speed let Blocks hover or climb, and a hovering
   Violet never left the screen — which kept `violet_alive` true and stopped every
   later Violet from spawning.
-- Cadence band narrowed to 5–8 green kills (was 10–23, originally a fixed 25).
+- Cadence band set to 11–26 green kills (was briefly 5–8 for debugging, earlier
+  10–23, originally a fixed 25).
 - Violet death spawns one Pickup at centre. First collect adds `.Double_Shot` to
   the power bit-set; later collects are no-ops this MVP (more powers later).
 - Double Shot uses the existing `[dynamic]Projectile` — append two shots, no

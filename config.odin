@@ -63,8 +63,8 @@ BLOCK_VIOLET_SCORE :: 20
 // Added to each drift-axis magnitude after the normal band roll (sign kept).
 BLOCK_VIOLET_DRIFT_BONUS :: 0.25
 
-BLOCK_DRIFT_SPEED_MIN :: 0.7
-BLOCK_DRIFT_SPEED_MAX :: 2.2
+BLOCK_DRIFT_SPEED_MIN :: 1.0
+BLOCK_DRIFT_SPEED_MAX :: 2.5
 
 // Blocks enter through a centred corridor instead of the whole width, and their
 // horizontal drift is clamped to it, so they stay in the play area.
@@ -74,7 +74,7 @@ BLOCK_GATE_RIGHT :: BLOCK_GATE_LEFT + BLOCK_GATE_WIDTH
 
 // Slowest a Block may descend once world scroll and its own vel_y are combined.
 // Upward drift can otherwise cancel the scroll and leave a Block hovering.
-BLOCK_MIN_FALL_SPEED :: 0.5
+BLOCK_MIN_FALL_SPEED :: 1.0
 BLOCK_DRIFT_SIDES :: [2]f32{-1, 1}
 // `rl.GetRandomValue` only deals in integers, so drift speeds are drawn in
 // hundredths and scaled back down.
@@ -86,8 +86,8 @@ BLOCK_DRIFT_RAMP_MIN_CAP :: 2.0
 BLOCK_DRIFT_RAMP_MAX_CAP :: 4.0
 
 // Violet cadence is rolled per cycle inside this inclusive band of green kills.
-BLOCK_VIOLET_GREEN_KILLS_MIN :: 5
-BLOCK_VIOLET_GREEN_KILLS_MAX :: 8
+BLOCK_VIOLET_GREEN_KILLS_MIN :: 11
+BLOCK_VIOLET_GREEN_KILLS_MAX :: 26
 
 PICKUP_RADIUS :: 12
 
@@ -103,7 +103,7 @@ CLOUD_SPAWN_EVERY_FRAMES :: 60
 
 WORLD_SCROLL_SPEED :: 2
 
-BLOCK_SPAWN_START_FRAMES :: 70
+BLOCK_SPAWN_START_FRAMES :: 45
 BLOCK_SPAWN_MIN_FRAMES :: 18
 BLOCK_SPAWN_STEP_FRAMES :: 6
 BLOCK_SPAWN_STEP_EVERY_FRAMES :: 360

@@ -255,18 +255,16 @@ clamp_block_to_gate :: proc(block: ^Block) {
 // and is deliberately unbounded — falling off the bottom is intended and
 // `block_cleanup` reaps them after.
 //
-// Horizontal drift only runs once the Block has entered view (`pos.y >= 0`) and
-// is clamped to the centre gate. Blocks spawn above the top edge, so drifting
-// sideways up there let them wander off before the player ever saw them.
+// Horizontal drift always runs and is clamped to the centre gate, including while
+// the Block is still above the top edge. That way spawns enter view already
+// sliding sideways instead of looking paused, and the gate stops them wandering
+// off-screen before the player sees them.
 block_drift :: proc(state: ^Game_State) {
 	for &block in state.blocks {
-		if block.pos.y >= 0 {
-			block.pos.x += block.vel_x
-
-			clamp_block_to_gate(&block)
-		}
-
+		block.pos.x += block.vel_x
 		block.pos.y += block.vel_y
+
+		clamp_block_to_gate(&block)
 	}
 }
 

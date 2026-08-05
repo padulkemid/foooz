@@ -159,19 +159,19 @@ spawn_block_stays_inside_gate :: proc(t: ^testing.T) {
 	}
 }
 
-// Locks: a Block still above the top edge falls but does not slide sideways, so
-// spawns cannot wander out of bounds before the player ever sees them.
+// Locks: a Block still above the top edge already slides sideways (and stays
+// inside the gate), so entry does not look paused.
 @(test)
-block_drift_holds_horizontal_above_screen :: proc(t: ^testing.T) {
+block_drift_moves_horizontal_above_screen :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	start := Position{x = 100, y = -BLOCK_GREEN_HEIGHT}
+	start := Position{x = f32(BLOCK_GATE_LEFT + 40), y = -BLOCK_GREEN_HEIGHT}
 	append(&state.blocks, Block{pos = start, vel_x = TEST_DRIFT_VEL_X, vel_y = TEST_DRIFT_VEL_Y})
 
 	block_drift(&state)
 
-	testing.expect_value(t, state.blocks[0].pos.x, start.x)
+	testing.expect_value(t, state.blocks[0].pos.x, start.x + TEST_DRIFT_VEL_X)
 	testing.expect_value(t, state.blocks[0].pos.y, start.y + TEST_DRIFT_VEL_Y)
 }
 
