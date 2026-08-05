@@ -29,15 +29,17 @@ responsible engineer to learn and capture odin features.
    me while we're going.
 3. please create unit test for features that are testable, if not then do not.
    consult with me for everything.
-4. **Teaching comments (fullstack reader learning Odin/raylib).** Prefer Odin
-   documentation comments on procedures; they may be verbose and may map ideas
-   to Flutter/TS/Kotlin mental models when that helps. Inline comments only for
-   non-obvious game math, coordinate quirks, or why-not-what — never basic
-   noise. When the human is curious and we agree on an explanation, persist it
-   into the relevant proc comment (or a `.cursor/context/` note if it is bigger
-   than one proc). Do not rewrite comments in already-shipped `.odin` files —
-   teaching style applies to **new** code only, unless the human asks about an
-   old spot. Details: `.cursor/context/2026-08-05-teaching-comments.md`.
+4. **Teaching comments (fullstack reader learning Odin/raylib).** Every new
+   procedure gets an Odin doc comment that states **what it does** (mandatory).
+   Teaching is additive after that: game-loop fit, non-obvious math, or
+   Flutter/TS/Kotlin analogies when helpful — never instead of the what.
+   Inline comments only for non-obvious game math, coordinate quirks, or
+   why-not-what — never basic noise. When the human is curious and we agree on
+   an explanation, persist it into the relevant proc comment (or a
+   `.cursor/context/` note if it is bigger than one proc). Do not rewrite
+   comments in already-shipped `.odin` files — what + teaching applies to
+   **new** code only, unless the human asks about an old spot. Details:
+   `.cursor/context/2026-08-05-teaching-comments.md`.
 5. please utilize odin's procedure scoping as the braces could help to read
    easily.
 6. do not change code directly, consult first before applying anything.

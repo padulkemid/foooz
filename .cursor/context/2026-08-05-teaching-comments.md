@@ -10,17 +10,19 @@ file reread.
 
 ## Policy
 
-1. **Procedure doc comments stay** (Odin `//` block above the `proc`). They may
-   be longer than a one-liner. When it helps, map the idea to a fullstack mental
-   model (e.g. "one frame ≈ one tick of a game loop", "draw call ≈ painting a
-   frame, not a Flutter widget rebuild").
+1. **Every procedure gets a doc comment that says what it does.** That part is
+   mandatory — name the job in plain language (inputs/side effects when useful).
+   Teaching is additive, not a replacement: after the what, you may explain *how
+   it fits the game loop*, *why the math looks weird*, or map to a fullstack
+   mental model (e.g. "one frame ≈ one tick of a game loop", "draw call ≈
+   painting a frame, not a Flutter widget rebuild").
 2. **Inline comments are allowed only for non-obvious game math, coordinate
    quirks, or why-not-what** (scroll feel, spawn timing, `#reverse` while
    removing). Still no noise like "increment the counter".
 3. **No comment dump on every line.** Goal: read one file cold and rebuild the
    mental model without an AI sitting next to you.
 4. **Existing code stays as written.** Do not rewrite comments in already-shipped
-   `.odin` files. The verbose teaching style applies to **new** code only.
+   `.odin` files. The what + teaching style applies to **new** code only.
    Exception: the human explicitly asks to teach an old file, or a curiosity
    agreement about existing code — then update that spot only.
 
