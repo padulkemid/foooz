@@ -29,9 +29,15 @@ responsible engineer to learn and capture odin features.
    me while we're going.
 3. please create unit test for features that are testable, if not then do not.
    consult with me for everything.
-4. never leave inline comments or one-liner explanations on basic code. prefer
-   to have odin's documentation comments in the procedures and can explain which
-   part within the scope.
+4. **Teaching comments (fullstack reader learning Odin/raylib).** Prefer Odin
+   documentation comments on procedures; they may be verbose and may map ideas
+   to Flutter/TS/Kotlin mental models when that helps. Inline comments only for
+   non-obvious game math, coordinate quirks, or why-not-what — never basic
+   noise. When the human is curious and we agree on an explanation, persist it
+   into the relevant proc comment (or a `.cursor/context/` note if it is bigger
+   than one proc). Retrofit comments when touching a file or via an
+   `area:odin-learn` bead; no mass rewrite. Details:
+   `.cursor/context/2026-08-05-teaching-comments.md`.
 5. please utilize odin's procedure scoping as the braces could help to read
    easily.
 6. do not change code directly, consult first before applying anything.
@@ -61,6 +67,8 @@ responsible engineer to learn and capture odin features.
     words like `todo` or `doing` are accepted by the CLI but silently vanish
     from `br ready`.
 12. **Beads issues must be verbose enough to read cold.** when you `br create`,
+    always set `-p` (priority) and `-l` (labels from the fixed vocab in
+    `.cursor/context/2026-08-04-beads-jj-workflow.md`: `area:*` + `kind:*`).
     write a description I can understand months later without any chat history.
     it must cover: what the task is and why we want it, the current behaviour
     being changed, the logic you intend to introduce, and the files you expect to

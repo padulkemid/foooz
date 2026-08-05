@@ -44,6 +44,49 @@ after `br close` `br sync --status` reported `Status: In sync`.
 Priorities are numbers: `0`=critical .. `4`=backlog. Types: task, bug, feature,
 epic, chore, docs, question.
 
+## Labels + priority (required on every create)
+
+Agreed 2026-08-05. Every `br create` must set **both** `-p` and `-l`. Labels are
+a fixed vocabulary (multi-label OK). Do not invent free-form labels.
+
+### Labels
+
+| Label | Means |
+| --- | --- |
+| `area:gameplay` | player, enemies, projectiles, collisions, spawn |
+| `area:ui` | menu, pause, HUD, overlays |
+| `area:render` | draw / sky / visuals (not game rules) |
+| `area:input` | keys / controls |
+| `area:tooling` | beads, jj, build, docs, agent rules |
+| `area:odin-learn` | teaching / readability for the human, not a ship feature |
+| `kind:bug` | broken now |
+| `kind:feature` | new behaviour |
+| `kind:chore` | cleanup / workflow |
+| `kind:docs` | context / AGENTS / comments-as-docs |
+
+Example:
+
+```bash
+br create "title" -t feature -p 2 -l "area:gameplay,kind:feature" --description-file notes.md
+```
+
+Filter later with `br list --label area:gameplay` or `br count --by label`.
+
+### Priority cheat-sheet
+
+| P | Use when |
+| --- | --- |
+| **P0** | Game unplayable / data loss / window will not open. Rare. |
+| **P1** | Core loop broken or blocked (cannot shoot, menu stuck, crash in play). |
+| **P2** | Default feature work (new behaviour, polish that matters this week). |
+| **P3** | Nice-to-have / soft polish / learning-only comment pass. |
+| **P4** | Backlog / "someday" / ideas not scheduled. |
+
+`area:odin-learn` defaults to **P3** unless it blocks shipping.
+
+Type (`-t`) and `kind:` label overlap on purpose: type is the beads field;
+`kind:` is for filtering alongside `area:`. Prefer matching them when both apply.
+
 ## How `br` and `jj` fit together
 
 `jj` has no staging area — every edit in the working copy is already inside the

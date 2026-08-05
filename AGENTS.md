@@ -125,3 +125,22 @@ rollbacks cannot reason about.
 
 Deeper notes and the reasoning behind this ordering:
 `.cursor/context/2026-08-04-beads-jj-workflow.md`.
+
+## Beads labels + priority (repo rule)
+
+Every `br create` must include **both**:
+
+- `-p` — P0 crash/unplayable … P2 default feature … P4 backlog
+- `-l` — fixed labels, usually one `area:*` and one `kind:*`
+
+```bash
+br create "title" -t feature -p 2 -l "area:gameplay,kind:feature" --description-file notes.md
+```
+
+Full vocab and cheat-sheet:
+`.cursor/context/2026-08-04-beads-jj-workflow.md`.
+
+Teaching-comment policy (verbose proc docs for a fullstack reader learning
+Odin/raylib; curiosity agreements get written into comments):
+`.cursor/context/2026-08-05-teaching-comments.md`.
+
