@@ -38,8 +38,10 @@ _Avoid_: boolean flags per power, single exclusive enum for “current power”
 
 **Double Shot**:
 The first `Power_Up`. While active, each fire appends two projectiles on the
-player’s top edge (left/right inset ~8px) into the same projectile list. Lasts
-for the rest of the run; cleared only by `reset_game`.
+player’s top edge (left/right inset ~8px) into the same projectile list.
+**Revised 2026-08-05** (see `2026-08-05-beige-orbit-pulse.md`): lasts **4s** per
+collect/refresh, shown on a VIOLET power bar under the score — no longer
+run-long. Cleared when the timer ends or by `reset_game`.
 _Avoid_: dual gun, twin fire as type names
 
 **Green-kill cadence**:
@@ -102,8 +104,8 @@ _Avoid_: rewriting living Blocks’ velocity each frame, replacing spawn denser
     instantly.
 - Cadence band set to 11–26 green kills (was briefly 5–8 for debugging, earlier
   10–23, originally a fixed 25).
-- Violet death spawns one Pickup at centre. First collect adds `.Double_Shot` to
-  the power bit-set; later collects are no-ops this MVP (more powers later).
+- Violet death spawns one Pickup at centre. Collect grants / refreshes Double
+  Shot for 4s (supersedes “first collect only / rest of run”; see beige note).
 - Double Shot uses the existing `[dynamic]Projectile` — append two shots, no
   second array.
 - Keep current spawn-interval shrinking. Add drift-band ramp: every 360 frames,
