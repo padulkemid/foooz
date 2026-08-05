@@ -141,12 +141,14 @@ draw_screen_hints :: proc(hint, esc_hint: cstring) {
 	)
 }
 
-// Draws the whole menu screen and owns its complete drawing pass.
+// Draws the whole menu screen and owns its complete drawing pass. Shared sky
+// sits behind the menu chrome so Start carries the same clouds into Playing.
 draw_menu :: proc(app: ^App_State) {
 	rl.BeginDrawing()
 	defer rl.EndDrawing()
 
 	rl.ClearBackground(rl.SKYBLUE)
+	draw_clouds(&app.game)
 	draw_centered_title(MENU_TITLE)
 
 	draw_menu_option(MENU_START, MENU_FIRST_OPTION_Y, app.selection == .Start)
@@ -182,9 +184,11 @@ draw_pause :: proc(app: ^App_State) {
 	draw_screen_hints(PAUSE_HINT, PAUSE_ESC_HINT)
 }
 
-// Runs one full menu frame: navigation first, then drawing.
+// Runs one full menu frame: navigation, shared-sky tick, then drawing.
 menu_screen :: proc(app: ^App_State) -> Menu_Action {
 	action := menu_control(app)
+	app.game.frame += 1
+	update_clouds(&app.game)
 	draw_menu(app)
 
 	return action
@@ -249,11 +253,11 @@ run_pause_frame :: proc(app: ^App_State) {
 }
 
 // Returns gameplay to a fresh run so every Start Game begins identically.
-// Reuses the existing allocations by clearing rather than reallocating.
+// Reuses the existing allocations by clearing rather than reallocating. Leaves
+// the shared sky alone so Menu ↔ Playing keep one continuous cloud field.
 reset_game :: proc(state: ^Game_State) {
 	clear(&state.projectiles)
 	clear(&state.enemies)
-	clear(&state.clouds)
 	clear(&state.hits)
 
 	state.player = Position {

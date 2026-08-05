@@ -18,7 +18,9 @@ clamp_player :: proc(state: ^Game_State) {
 	}
 }
 
-// Applies the global upward-travel feel by shifting entities down the screen.
+// Applies the global upward-travel feel by shifting gameplay entities down the
+// screen. Clouds are scrolled by `update_clouds` instead so the Main Menu can
+// advance the shared sky without moving the player or enemies.
 apply_world_scroll :: proc(state: ^Game_State) {
 	state.player.y += WORLD_SCROLL_SPEED
 
@@ -27,9 +29,6 @@ apply_world_scroll :: proc(state: ^Game_State) {
 	}
 	for &enemy in state.enemies {
 		enemy.pos.y += WORLD_SCROLL_SPEED
-	}
-	for &cloud in state.clouds {
-		cloud.pos.y += WORLD_SCROLL_SPEED
 	}
 	for &hit in state.hits {
 		hit.pos.y += WORLD_SCROLL_SPEED
@@ -170,6 +169,17 @@ cloud_cleanup :: proc(state: ^Game_State) {
 	}
 }
 
+// Advances the shared sky for one frame: scroll, spawn, and reap. Called from
+// both the Main Menu and Playing so the cloud field is continuous. Caller owns
+// `state.frame` (used by spawn cadence).
+update_clouds :: proc(state: ^Game_State) {
+	for &cloud in state.clouds {
+		cloud.pos.y += WORLD_SCROLL_SPEED
+	}
+	spawn_cloud(state)
+	cloud_cleanup(state)
+}
+
 // Runs the non-collision world simulation for a single frame.
 update_world :: proc(state: ^Game_State) {
 	state.frame += 1
@@ -180,9 +190,8 @@ update_world :: proc(state: ^Game_State) {
 	projectile_system(state)
 	enemy_drift(state)
 	spawn_enemy(state)
-	spawn_cloud(state)
+	update_clouds(state)
 	hit_cleanup(state)
 	enemy_cleanup(state)
-	cloud_cleanup(state)
 	clamp_player(state)
 }

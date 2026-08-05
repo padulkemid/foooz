@@ -40,7 +40,7 @@ next_option_works_for_pause_enum :: proc(t: ^testing.T) {
 }
 
 @(test)
-reset_game_clears_everything :: proc(t: ^testing.T) {
+reset_game_clears_gameplay_keeps_clouds :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
@@ -57,7 +57,9 @@ reset_game_clears_everything :: proc(t: ^testing.T) {
 
 	testing.expect_value(t, len(state.projectiles), 0)
 	testing.expect_value(t, len(state.enemies), 0)
-	testing.expect_value(t, len(state.clouds), 0)
+	testing.expect_value(t, len(state.clouds), 1)
+	testing.expect_value(t, state.clouds[0].pos.x, f32(5))
+	testing.expect_value(t, state.clouds[0].pos.y, f32(6))
 	testing.expect_value(t, len(state.hits), 0)
 	testing.expect_value(t, state.score, 0)
 	testing.expect_value(t, state.frame, 0)

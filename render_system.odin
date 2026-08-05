@@ -21,14 +21,20 @@ draw_cloud :: proc(cloud: Cloud) {
 	rl.DrawEllipse(i32(x + (w * 2 / 3)), i32(y + (h / 2)), w / 3, h / 2, rl.WHITE)
 }
 
+// Draws every cloud in the shared sky. Used by both the Main Menu and gameplay
+// so the same field stays visible across screens.
+draw_clouds :: proc(state: ^Game_State) {
+	for cloud in state.clouds {
+		draw_cloud(cloud)
+	}
+}
+
 // Draws gameplay layers in order: background, clouds, actors, and hit effects.
 draw_world :: proc(state: ^Game_State) {
 	rl.BeginDrawing()
 	rl.ClearBackground(rl.SKYBLUE)
 
-	for cloud in state.clouds {
-		draw_cloud(cloud)
-	}
+	draw_clouds(state)
 
 	for enemy in state.enemies {
 		rl.DrawRectangleRec(world_rect(enemy.pos, ENEMY_WIDTH, ENEMY_HEIGHT), rl.GREEN)

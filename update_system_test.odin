@@ -149,14 +149,13 @@ hit_cleanup_expires_effects :: proc(t: ^testing.T) {
 }
 
 @(test)
-world_scroll_shifts_every_entity :: proc(t: ^testing.T) {
+world_scroll_shifts_gameplay_entities :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
 	state.player = TEST_POS_ORIGIN
 	append(&state.projectiles, test_projectile(TEST_POS_ORIGIN))
 	append(&state.enemies, test_enemy(TEST_POS_ORIGIN))
-	append(&state.clouds, test_cloud(TEST_POS_ORIGIN))
 	append(&state.hits, test_hit(TEST_POS_ORIGIN, 3))
 
 	apply_world_scroll(&state)
@@ -164,6 +163,20 @@ world_scroll_shifts_every_entity :: proc(t: ^testing.T) {
 	testing.expect_value(t, state.player.y, f32(WORLD_SCROLL_SPEED))
 	testing.expect_value(t, state.projectiles[0].pos.y, f32(WORLD_SCROLL_SPEED))
 	testing.expect_value(t, state.enemies[0].pos.y, f32(WORLD_SCROLL_SPEED))
-	testing.expect_value(t, state.clouds[0].pos.y, f32(WORLD_SCROLL_SPEED))
 	testing.expect_value(t, state.hits[0].pos.y, f32(WORLD_SCROLL_SPEED))
+}
+
+@(test)
+update_clouds_scrolls_and_reaps :: proc(t: ^testing.T) {
+	state := make_test_state()
+	defer delete_test_state(&state)
+
+	append(&state.clouds, test_cloud(TEST_POS_ORIGIN))
+	append(&state.clouds, test_cloud(Position{x = 10, y = SCREEN_HEIGHT + 40}))
+	state.frame = 1
+
+	update_clouds(&state)
+
+	testing.expect_value(t, len(state.clouds), 1)
+	testing.expect_value(t, state.clouds[0].pos.y, f32(WORLD_SCROLL_SPEED))
 }
