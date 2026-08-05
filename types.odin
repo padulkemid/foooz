@@ -34,6 +34,7 @@ Projectile :: struct {
 Block_Kind :: enum {
 	Green,
 	Violet,
+	Beige,
 }
 
 // Drifting hostile rectangle. Kind chooses look + score; vel is assigned once
@@ -59,8 +60,8 @@ Hit_Effect :: struct {
 	ttl: i32,
 }
 
-// Collectible dropped by a Violet Block. Circle in world space; scrolls with
-// the run and grants a Power_Up on player overlap.
+// Collectible dropped by a Violet or Beige Block. Circle in world space; scrolls
+// with the run and grants a Power_Up on player overlap.
 Pickup :: struct {
 	pos: Position,
 }
@@ -87,8 +88,9 @@ Game_State :: struct {
 	frame:            i32,
 	shot_cd:          i32,
 	green_kills:      i32,
-	// Green kills needed before the next Violet; re-rolled each cycle.
+	// Green kills needed before the next Violet / Beige; re-rolled each cycle.
 	violet_threshold: i32,
+	beige_threshold:  i32,
 	drift_min:        f32,
 	drift_max:        f32,
 }
@@ -100,6 +102,8 @@ block_width :: proc(kind: Block_Kind) -> f32 {
 		return BLOCK_GREEN_WIDTH
 	case .Violet:
 		return BLOCK_VIOLET_WIDTH
+	case .Beige:
+		return BLOCK_BEIGE_WIDTH
 	}
 	return BLOCK_GREEN_WIDTH
 }
@@ -111,6 +115,8 @@ block_height :: proc(kind: Block_Kind) -> f32 {
 		return BLOCK_GREEN_HEIGHT
 	case .Violet:
 		return BLOCK_VIOLET_HEIGHT
+	case .Beige:
+		return BLOCK_BEIGE_HEIGHT
 	}
 	return BLOCK_GREEN_HEIGHT
 }
@@ -122,17 +128,21 @@ block_score :: proc(kind: Block_Kind) -> i32 {
 		return BLOCK_GREEN_SCORE
 	case .Violet:
 		return BLOCK_VIOLET_SCORE
+	case .Beige:
+		return BLOCK_BEIGE_SCORE
 	}
 	return BLOCK_GREEN_SCORE
 }
 
-// Returns the draw color for this Block kind (`rl.GREEN` / `rl.VIOLET`).
+// Returns the draw color for this Block kind.
 block_color :: proc(kind: Block_Kind) -> rl.Color {
 	switch kind {
 	case .Green:
 		return rl.GREEN
 	case .Violet:
 		return rl.VIOLET
+	case .Beige:
+		return rl.BEIGE
 	}
 	return rl.GREEN
 }

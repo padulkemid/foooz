@@ -63,6 +63,7 @@ reset_game_clears_gameplay_keeps_clouds :: proc(t: ^testing.T) {
 	state.power_ups = {.Double_Shot}
 	state.green_kills = 20
 	state.violet_threshold = 999
+	state.beige_threshold = 999
 	state.drift_min = 1.5
 	state.drift_max = 3.0
 
@@ -84,6 +85,12 @@ reset_game_clears_gameplay_keeps_clouds :: proc(t: ^testing.T) {
 		state.violet_threshold >= BLOCK_VIOLET_GREEN_KILLS_MIN &&
 		state.violet_threshold <= BLOCK_VIOLET_GREEN_KILLS_MAX,
 		"reset must re-roll the violet cadence inside its band",
+	)
+	testing.expect(
+		t,
+		state.beige_threshold >= BLOCK_BEIGE_GREEN_KILLS_MIN &&
+		state.beige_threshold <= BLOCK_BEIGE_GREEN_KILLS_MAX,
+		"reset must re-roll the beige cadence inside its band",
 	)
 	testing.expect_value(t, state.drift_min, BLOCK_DRIFT_SPEED_MIN)
 	testing.expect_value(t, state.drift_max, BLOCK_DRIFT_SPEED_MAX)

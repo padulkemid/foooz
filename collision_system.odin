@@ -38,7 +38,7 @@ circle_rect_overlaps :: proc(circle: Circle, rect: Rect) -> bool {
 	return dx * dx + dy * dy <= circle.radius * circle.radius
 }
 
-// Spawns a Pickup at the centre of a destroyed Violet Block.
+// Spawns a Pickup at the centre of a destroyed Violet or Beige Block.
 spawn_pickup_at_block :: proc(state: ^Game_State, block: Block) {
 	append(&state.pickups, Pickup{
 		pos = Position{
@@ -49,7 +49,7 @@ spawn_pickup_at_block :: proc(state: ^Game_State, block: Block) {
 }
 
 // Applies kill side-effects for one destroyed Block: score, green-kill count,
-// Violet pickup drop, hit ring.
+// Violet / Beige pickup drop, hit ring.
 on_block_destroyed :: proc(state: ^Game_State, block: Block) {
 	state.score += block_score(block.kind)
 
@@ -65,7 +65,7 @@ on_block_destroyed :: proc(state: ^Game_State, block: Block) {
 	case .Green:
 		state.green_kills += 1
 
-	case .Violet:
+	case .Violet, .Beige:
 		spawn_pickup_at_block(state, block)
 	}
 }

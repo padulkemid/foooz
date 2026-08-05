@@ -63,6 +63,11 @@ BLOCK_VIOLET_SCORE :: 20
 // Added to each drift-axis magnitude after the normal band roll (sign kept).
 BLOCK_VIOLET_DRIFT_BONUS :: 0.25
 
+BLOCK_BEIGE_WIDTH :: 60
+BLOCK_BEIGE_HEIGHT :: 60
+BLOCK_BEIGE_SCORE :: 30
+BLOCK_BEIGE_DRIFT_BONUS :: 0.35
+
 BLOCK_DRIFT_SPEED_MIN :: 1.0
 BLOCK_DRIFT_SPEED_MAX :: 2.5
 
@@ -89,6 +94,10 @@ BLOCK_DRIFT_RAMP_MAX_CAP :: 4.0
 // Violet cadence is rolled per cycle inside this inclusive band of green kills.
 BLOCK_VIOLET_GREEN_KILLS_MIN :: 11
 BLOCK_VIOLET_GREEN_KILLS_MAX :: 26
+
+// Beige cadence is Violet's band shifted +2 — rarer, same shared green_kills.
+BLOCK_BEIGE_GREEN_KILLS_MIN :: 13
+BLOCK_BEIGE_GREEN_KILLS_MAX :: 28
 
 PICKUP_RADIUS :: 12
 

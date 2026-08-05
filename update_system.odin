@@ -99,25 +99,31 @@ random_drift :: proc(state: ^Game_State) -> f32 {
 	return side * (f32(steps) / BLOCK_DRIFT_SCALE)
 }
 
-// Adds the Violet speed bonus to one axis while keeping the roll's sign.
-boost_violet_drift :: proc(value: f32) -> f32 {
+// Adds a signed drift bonus to one axis while keeping the roll's sign.
+boost_drift_axis :: proc(value: f32, bonus: f32) -> f32 {
 	if value < 0 {
-		return value - BLOCK_VIOLET_DRIFT_BONUS
+		return value - bonus
 	}
-	return value + BLOCK_VIOLET_DRIFT_BONUS
+
+	return value + bonus
 }
 
-// Rolls vel_x / vel_y for a new Block; Violet gets +0.25 magnitude per axis.
-// Sideways drift keeps the roll's random side, but vertical drift takes the
+// Rolls vel_x / vel_y for a new Block. Violet / Beige get their kind bonus per
+// axis. Sideways drift keeps the roll's random side, but vertical drift takes the
 // magnitude only: a negative vel_y would fight the world scroll and leave the
 // Block crawling or hovering. Net fall is therefore scroll + band, never less.
 block_spawn_velocity :: proc(state: ^Game_State, kind: Block_Kind) -> (f32, f32) {
 	vel_x := random_drift(state)
 	vel_y := abs(random_drift(state))
 
-	if kind == .Violet {
-		vel_x = boost_violet_drift(vel_x)
-		vel_y = boost_violet_drift(vel_y)
+	switch kind {
+	case .Green:
+	case .Violet:
+		vel_x = boost_drift_axis(vel_x, BLOCK_VIOLET_DRIFT_BONUS)
+		vel_y = boost_drift_axis(vel_y, BLOCK_VIOLET_DRIFT_BONUS)
+	case .Beige:
+		vel_x = boost_drift_axis(vel_x, BLOCK_BEIGE_DRIFT_BONUS)
+		vel_y = boost_drift_axis(vel_y, BLOCK_BEIGE_DRIFT_BONUS)
 	}
 
 	return vel_x, vel_y
@@ -130,6 +136,18 @@ violet_alive :: proc(state: ^Game_State) -> bool {
 			return true
 		}
 	}
+
+	return false
+}
+
+// True when a Beige is already in the blocks list (max one alive).
+beige_alive :: proc(state: ^Game_State) -> bool {
+	for block in state.blocks {
+		if block.kind == .Beige {
+			return true
+		}
+	}
+
 	return false
 }
 
@@ -141,10 +159,22 @@ roll_violet_threshold :: proc() -> i32 {
 	)
 }
 
-// Chooses Green normally; Violet once this cycle's kill threshold is met and no
-// Violet is alive. Progress is never wiped by an unkilled Violet leaving the
-// screen, so a Violet that drifts away is retried on the next spawn tick.
+// Rolls how many green kills the next Beige cycle needs (inclusive band).
+roll_beige_threshold :: proc() -> i32 {
+	return rl.GetRandomValue(
+		BLOCK_BEIGE_GREEN_KILLS_MIN,
+		BLOCK_BEIGE_GREEN_KILLS_MAX,
+	)
+}
+
+// Chooses Green normally. Prefers Beige over Violet when both are eligible and
+// not already alive. Shared green_kills progress is never wiped by an unkilled
+// power Block leaving the screen — the next spawn tick retries.
 block_spawn_kind :: proc(state: ^Game_State) -> Block_Kind {
+	if state.green_kills >= state.beige_threshold && !beige_alive(state) {
+		return .Beige
+	}
+
 	if state.green_kills >= state.violet_threshold && !violet_alive(state) {
 		return .Violet
 	}
@@ -190,6 +220,11 @@ spawn_block :: proc(state: ^Game_State) {
 			if kind == .Violet {
 				state.green_kills = 0
 				state.violet_threshold = roll_violet_threshold()
+			}
+
+			if kind == .Beige {
+				state.green_kills = 0
+				state.beige_threshold = roll_beige_threshold()
 			}
 
 			return

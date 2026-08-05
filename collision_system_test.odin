@@ -45,6 +45,7 @@ make_test_state :: proc() -> Game_State {
 		hits = make([dynamic]Hit_Effect),
 		pickups = make([dynamic]Pickup),
 		violet_threshold = BLOCK_VIOLET_GREEN_KILLS_MAX,
+		beige_threshold = BLOCK_BEIGE_GREEN_KILLS_MAX,
 		drift_min = BLOCK_DRIFT_SPEED_MIN,
 		drift_max = BLOCK_DRIFT_SPEED_MAX,
 	}
@@ -209,7 +210,8 @@ pickup_grants_double_shot_once :: proc(t: ^testing.T) {
 	testing.expect_value(t, len(state.pickups), 0)
 }
 
-// Locks: Violet spawn kind needs this cycle's kill threshold and no living Violet.
+// Locks: Violet spawn needs its kill threshold and no living Violet; Beige wins
+// when both thresholds are met and neither power Block is alive.
 @(test)
 block_spawn_kind_respects_green_kill_cadence :: proc(t: ^testing.T) {
 	state := make_test_state()
@@ -218,13 +220,21 @@ block_spawn_kind_respects_green_kill_cadence :: proc(t: ^testing.T) {
 	testing.expect_value(t, block_spawn_kind(&state), Block_Kind.Green)
 
 	state.green_kills = state.violet_threshold
+	state.beige_threshold = state.violet_threshold + 10
 	testing.expect_value(t, block_spawn_kind(&state), Block_Kind.Violet)
 
 	append(&state.blocks, Block{kind = .Violet, pos = TEST_POS_ON_SCREEN})
 	testing.expect_value(t, block_spawn_kind(&state), Block_Kind.Green)
+
+	clear(&state.blocks)
+	state.beige_threshold = state.violet_threshold
+	testing.expect_value(t, block_spawn_kind(&state), Block_Kind.Beige)
+
+	append(&state.blocks, Block{kind = .Beige, pos = TEST_POS_ON_SCREEN})
+	testing.expect_value(t, block_spawn_kind(&state), Block_Kind.Violet)
 }
 
-// Locks: the rolled cadence always lands inside the configured kill band.
+// Locks: the rolled Violet cadence always lands inside its kill band.
 @(test)
 roll_violet_threshold_stays_inside_band :: proc(t: ^testing.T) {
 	for _ in 0 ..< 100 {
@@ -240,6 +250,22 @@ roll_violet_threshold_stays_inside_band :: proc(t: ^testing.T) {
 	}
 }
 
+// Locks: the rolled Beige cadence always lands inside its kill band.
+@(test)
+roll_beige_threshold_stays_inside_band :: proc(t: ^testing.T) {
+	for _ in 0 ..< 100 {
+		value := roll_beige_threshold()
+
+		testing.expectf(
+			t,
+			value >= BLOCK_BEIGE_GREEN_KILLS_MIN &&
+			value <= BLOCK_BEIGE_GREEN_KILLS_MAX,
+			"threshold %d fell outside the configured band",
+			value,
+		)
+	}
+}
+
 // Locks: an unkilled Violet leaving the screen keeps green-kill progress, so the
 // next spawn tick can offer another Violet (the "violet never came back" bug).
 @(test)
@@ -248,6 +274,7 @@ block_cleanup_keeps_green_kills_on_violet_exit :: proc(t: ^testing.T) {
 	defer delete_test_state(&state)
 
 	state.green_kills = state.violet_threshold
+	state.beige_threshold = state.violet_threshold + 10
 	append(&state.blocks, Block{kind = .Violet, pos = TEST_POS_OFF_BOTTOM})
 
 	block_cleanup(&state)
@@ -257,9 +284,28 @@ block_cleanup_keeps_green_kills_on_violet_exit :: proc(t: ^testing.T) {
 	testing.expect_value(t, block_spawn_kind(&state), Block_Kind.Violet)
 }
 
-// Locks: Violet drift boost keeps sign and adds the configured magnitude.
+// Locks: signed drift bonus keeps sign and adds the configured magnitude.
 @(test)
-boost_violet_drift_adds_bonus :: proc(t: ^testing.T) {
-	testing.expect_value(t, boost_violet_drift(1.0), 1.0 + BLOCK_VIOLET_DRIFT_BONUS)
-	testing.expect_value(t, boost_violet_drift(-1.0), -1.0 - BLOCK_VIOLET_DRIFT_BONUS)
+boost_drift_axis_adds_bonus :: proc(t: ^testing.T) {
+	testing.expect_value(t, boost_drift_axis(1.0, BLOCK_VIOLET_DRIFT_BONUS), 1.0 + BLOCK_VIOLET_DRIFT_BONUS)
+	testing.expect_value(t, boost_drift_axis(-1.0, BLOCK_VIOLET_DRIFT_BONUS), -1.0 - BLOCK_VIOLET_DRIFT_BONUS)
+	testing.expect_value(t, boost_drift_axis(1.0, BLOCK_BEIGE_DRIFT_BONUS), 1.0 + BLOCK_BEIGE_DRIFT_BONUS)
+}
+
+// Locks: Beige kill awards +30 and drops a pickup at its centre.
+@(test)
+beige_hit_scores_and_drops_pickup :: proc(t: ^testing.T) {
+	state := make_test_state()
+	defer delete_test_state(&state)
+
+	append(&state.projectiles, test_projectile(TEST_POS_ON_SCREEN))
+	append(&state.blocks, Block{kind = .Beige, pos = TEST_POS_ON_SCREEN})
+
+	projectile_block_hits(&state)
+
+	testing.expect_value(t, len(state.projectiles), 0)
+	testing.expect_value(t, len(state.blocks), 0)
+	testing.expect_value(t, state.score, BLOCK_BEIGE_SCORE)
+	testing.expect_value(t, state.green_kills, 0)
+	testing.expect_value(t, len(state.pickups), 1)
 }
