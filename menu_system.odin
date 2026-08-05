@@ -118,12 +118,19 @@ pause_control :: proc(app: ^App_State) -> Pause_Action {
 	return .None
 }
 
-// Draws one horizontally centred menu/pause row; selected row is highlighted.
-draw_menu_option :: proc(label: cstring, y: i32, selected: bool) {
-	color := rl.RED if selected else rl.DARKGRAY
-	x := (SCREEN_WIDTH - rl.MeasureText(label, UI_FONT_MENU)) / 2
+// Inputs for one menu/pause row draw (keeps `draw_menu_option` at one arg).
+Menu_Option_Draw :: struct {
+	label:    cstring,
+	y:        i32,
+	selected: bool,
+}
 
-	rl.DrawText(label, x, y, UI_FONT_MENU, color)
+// Draws one horizontally centred menu/pause row; selected row is highlighted.
+draw_menu_option :: proc(opt: Menu_Option_Draw) {
+	color := rl.RED if opt.selected else rl.DARKGRAY
+	x := (SCREEN_WIDTH - rl.MeasureText(opt.label, UI_FONT_MENU)) / 2
+
+	rl.DrawText(opt.label, x, opt.y, UI_FONT_MENU, color)
 }
 
 // Draws the big centred title used by both menu and pause screens.
@@ -158,12 +165,16 @@ draw_menu :: proc(app: ^App_State) {
 	draw_clouds(&app.game)
 	draw_centered_title(MENU_TITLE)
 
-	draw_menu_option(MENU_START, MENU_FIRST_OPTION_Y, app.selection == .Start)
-	draw_menu_option(
-		MENU_QUIT,
-		MENU_FIRST_OPTION_Y + MENU_OPTION_GAP,
-		app.selection == .Quit,
-	)
+	draw_menu_option(Menu_Option_Draw{
+		label    = MENU_START,
+		y        = MENU_FIRST_OPTION_Y,
+		selected = app.selection == .Start,
+	})
+	draw_menu_option(Menu_Option_Draw{
+		label    = MENU_QUIT,
+		y        = MENU_FIRST_OPTION_Y + MENU_OPTION_GAP,
+		selected = app.selection == .Quit,
+	})
 
 	draw_screen_hints(MENU_HINT, MENU_ESC_HINT)
 }
@@ -187,16 +198,16 @@ draw_pause :: proc(app: ^App_State) {
 	)
 	draw_centered_title(PAUSE_TITLE)
 
-	draw_menu_option(
-		PAUSE_CONTINUE,
-		MENU_FIRST_OPTION_Y,
-		app.pause_selection == .Continue,
-	)
-	draw_menu_option(
-		PAUSE_QUIT,
-		MENU_FIRST_OPTION_Y + MENU_OPTION_GAP,
-		app.pause_selection == .Quit,
-	)
+	draw_menu_option(Menu_Option_Draw{
+		label    = PAUSE_CONTINUE,
+		y        = MENU_FIRST_OPTION_Y,
+		selected = app.pause_selection == .Continue,
+	})
+	draw_menu_option(Menu_Option_Draw{
+		label    = PAUSE_QUIT,
+		y        = MENU_FIRST_OPTION_Y + MENU_OPTION_GAP,
+		selected = app.pause_selection == .Quit,
+	})
 
 	draw_screen_hints(PAUSE_HINT, PAUSE_ESC_HINT)
 }

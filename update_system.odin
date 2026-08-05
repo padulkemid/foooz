@@ -9,12 +9,15 @@ clamp_player :: proc(state: ^Game_State) {
 	if state.player.x < 0 {
 		state.player.x = 0
 	}
+
 	if state.player.x > SCREEN_WIDTH - RECT_WIDTH {
 		state.player.x = SCREEN_WIDTH - RECT_WIDTH
 	}
+
 	if state.player.y < 0 {
 		state.player.y = 0
 	}
+
 	if state.player.y > SCREEN_HEIGHT - RECT_HEIGHT {
 		state.player.y = SCREEN_HEIGHT - RECT_HEIGHT
 	}
@@ -148,18 +151,18 @@ spawn_block :: proc(state: ^Game_State) {
 	for _ in 0 ..< 8 {
 		x := f32(rl.GetRandomValue(0, i32(SCREEN_WIDTH - width)))
 		y: f32 = -height
-		overlaps_player := rect_overlaps(
-			x,
-			y,
-			width,
-			height,
-			state.player.x,
-			state.player.y,
-			RECT_WIDTH,
-			RECT_HEIGHT,
-		)
+		spawn_rect := Rect{
+			pos    = Position{x = x, y = y},
+			width  = width,
+			height = height,
+		}
+		player_rect := Rect{
+			pos    = state.player,
+			width  = RECT_WIDTH,
+			height = RECT_HEIGHT,
+		}
 
-		if !overlaps_player {
+		if !rect_overlaps(spawn_rect, player_rect) {
 			vel_x, vel_y := block_spawn_velocity(state, kind)
 			append(&state.blocks, Block{
 				kind  = kind,

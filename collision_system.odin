@@ -3,35 +3,39 @@ package main
 // Returns true when two axis-aligned rectangles overlap (AABB test).
 // Equivalent to "do these two Rects intersect?" — no rotation, no physics
 // engine, just the classic four-edge check used in most 2D arcade games.
-rect_overlaps :: proc(
-	ax, ay, aw, ah: f32,
-	bx, by, bw, bh: f32,
-) -> bool {
-	return ax < bx + bw &&
-		ax + aw > bx &&
-		ay < by + bh &&
-		ay + ah > by
+rect_overlaps :: proc(a: Rect, b: Rect) -> bool {
+	return a.pos.x < b.pos.x + b.width &&
+		a.pos.x + a.width > b.pos.x &&
+		a.pos.y < b.pos.y + b.height &&
+		a.pos.y + a.height > b.pos.y
 }
 
-// True when a circle centred at (cx,cy) with radius r overlaps an AABB.
-circle_rect_overlaps :: proc(cx, cy, r, rx, ry, rw, rh: f32) -> bool {
-	closest_x := cx
-	if closest_x < rx {
-		closest_x = rx
+// True when a circle overlaps an AABB (closest-point distance test).
+circle_rect_overlaps :: proc(circle: Circle, rect: Rect) -> bool {
+	closest_x := circle.pos.x
+
+	if closest_x < rect.pos.x {
+		closest_x = rect.pos.x
 	}
-	if closest_x > rx + rw {
-		closest_x = rx + rw
+
+	if closest_x > rect.pos.x + rect.width {
+		closest_x = rect.pos.x + rect.width
 	}
-	closest_y := cy
-	if closest_y < ry {
-		closest_y = ry
+
+	closest_y := circle.pos.y
+
+	if closest_y < rect.pos.y {
+		closest_y = rect.pos.y
 	}
-	if closest_y > ry + rh {
-		closest_y = ry + rh
+
+	if closest_y > rect.pos.y + rect.height {
+		closest_y = rect.pos.y + rect.height
 	}
-	dx := cx - closest_x
-	dy := cy - closest_y
-	return dx * dx + dy * dy <= r * r
+
+	dx := circle.pos.x - closest_x
+	dy := circle.pos.y - closest_y
+
+	return dx * dx + dy * dy <= circle.radius * circle.radius
 }
 
 // Spawns a Pickup at the centre of a destroyed Violet Block.
@@ -48,6 +52,7 @@ spawn_pickup_at_block :: proc(state: ^Game_State, block: Block) {
 // Violet pickup drop, hit ring.
 on_block_destroyed :: proc(state: ^Game_State, block: Block) {
 	state.score += block_score(block.kind)
+
 	append(&state.hits, Hit_Effect{
 		pos = Position{
 			x = block.pos.x + (block_width(block.kind) / 2),
@@ -59,6 +64,7 @@ on_block_destroyed :: proc(state: ^Game_State, block: Block) {
 	switch block.kind {
 	case .Green:
 		state.green_kills += 1
+
 	case .Violet:
 		spawn_pickup_at_block(state, block)
 	}
@@ -69,23 +75,24 @@ on_block_destroyed :: proc(state: ^Game_State, block: Block) {
 projectile_block_hits :: proc(state: ^Game_State) {
 	#reverse for proj, pi in state.projectiles {
 		#reverse for block, bi in state.blocks {
-			w := block_width(block.kind)
-			h := block_height(block.kind)
-			hit := rect_overlaps(
-				proj.pos.x,
-				proj.pos.y,
-				PROJECTILE_WIDTH,
-				PROJECTILE_HEIGHT,
-				block.pos.x,
-				block.pos.y,
-				w,
-				h,
-			)
-			if hit {
+			proj_rect := Rect{
+				pos    = proj.pos,
+				width  = PROJECTILE_WIDTH,
+				height = PROJECTILE_HEIGHT,
+			}
+			block_rect := Rect{
+				pos    = block.pos,
+				width  = block_width(block.kind),
+				height = block_height(block.kind),
+			}
+
+			if rect_overlaps(proj_rect, block_rect) {
 				destroyed := block
+
 				ordered_remove(&state.blocks, bi)
 				ordered_remove(&state.projectiles, pi)
 				on_block_destroyed(state, destroyed)
+
 				break
 			}
 		}
@@ -96,19 +103,21 @@ projectile_block_hits :: proc(state: ^Game_State) {
 // later collects are no-ops but still remove the pickup.
 player_pickup_hits :: proc(state: ^Game_State) {
 	#reverse for pickup, i in state.pickups {
-		hit := circle_rect_overlaps(
-			pickup.pos.x,
-			pickup.pos.y,
-			PICKUP_RADIUS,
-			state.player.x,
-			state.player.y,
-			RECT_WIDTH,
-			RECT_HEIGHT,
-		)
-		if hit {
+		circle := Circle{
+			pos    = pickup.pos,
+			radius = PICKUP_RADIUS,
+		}
+		player_rect := Rect{
+			pos    = state.player,
+			width  = RECT_WIDTH,
+			height = RECT_HEIGHT,
+		}
+
+		if circle_rect_overlaps(circle, player_rect) {
 			if .Double_Shot not_in state.power_ups {
 				state.power_ups += {.Double_Shot}
 			}
+
 			ordered_remove(&state.pickups, i)
 		}
 	}

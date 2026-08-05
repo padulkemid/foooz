@@ -2,9 +2,9 @@ package main
 
 import rl "vendor:raylib"
 
-// Appends one projectile at (x, y) relative to the open shot list.
-append_projectile :: proc(state: ^Game_State, x, y: f32) {
-	append(&state.projectiles, Projectile{pos = Position{x = x, y = y}})
+// Appends one projectile at `pos` into the open shot list.
+append_projectile :: proc(state: ^Game_State, pos: Position) {
+	append(&state.projectiles, Projectile{pos = pos})
 }
 
 // Spawns shots while SPACE is held, gated by `shot_cd`. Single shot centres on
@@ -17,11 +17,13 @@ projectile_control :: proc(state: ^Game_State) {
 			left_x := state.player.x + PROJECTILE_DOUBLE_PAD
 			right_x :=
 				state.player.x + RECT_WIDTH - PROJECTILE_DOUBLE_PAD - PROJECTILE_WIDTH
-			append_projectile(state, left_x, y)
-			append_projectile(state, right_x, y)
+
+			append_projectile(state, Position{x = left_x, y = y})
+			append_projectile(state, Position{x = right_x, y = y})
 		} else {
 			x := state.player.x + (RECT_WIDTH / 2) - (PROJECTILE_WIDTH / 2)
-			append_projectile(state, x, y)
+
+			append_projectile(state, Position{x = x, y = y})
 		}
 
 		state.shot_cd = PROJECTILE_SHOT_COOLDOWN_FRAMES

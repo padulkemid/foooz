@@ -83,7 +83,7 @@ block_drift_moves_both_axes :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	append(&state.blocks, test_block(TEST_POS_ON_SCREEN, TEST_DRIFT_VEL_X, TEST_DRIFT_VEL_Y))
+	append(&state.blocks, Block{pos = TEST_POS_ON_SCREEN, vel_x = TEST_DRIFT_VEL_X, vel_y = TEST_DRIFT_VEL_Y})
 
 	block_drift(&state)
 
@@ -119,11 +119,11 @@ block_cleanup_reaps_all_four_edges :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	append(&state.blocks, test_block(TEST_POS_OFF_BOTTOM))
-	append(&state.blocks, test_block(TEST_POS_OFF_TOP))
-	append(&state.blocks, test_block(TEST_POS_OFF_LEFT))
-	append(&state.blocks, test_block(TEST_POS_OFF_RIGHT))
-	append(&state.blocks, test_block(TEST_POS_ON_SCREEN))
+	append(&state.blocks, Block{pos = TEST_POS_OFF_BOTTOM})
+	append(&state.blocks, Block{pos = TEST_POS_OFF_TOP})
+	append(&state.blocks, Block{pos = TEST_POS_OFF_LEFT})
+	append(&state.blocks, Block{pos = TEST_POS_OFF_RIGHT})
+	append(&state.blocks, Block{pos = TEST_POS_ON_SCREEN})
 
 	block_cleanup(&state)
 
@@ -169,7 +169,7 @@ world_scroll_shifts_gameplay_entities :: proc(t: ^testing.T) {
 
 	state.player = TEST_POS_ORIGIN
 	append(&state.projectiles, test_projectile(TEST_POS_ORIGIN))
-	append(&state.blocks, test_block(TEST_POS_ORIGIN))
+	append(&state.blocks, Block{pos = TEST_POS_ORIGIN})
 	append(&state.hits, test_hit(TEST_POS_ORIGIN, 3))
 	append(&state.pickups, test_pickup(TEST_POS_ORIGIN))
 

@@ -42,9 +42,18 @@ responsible engineer to learn and capture odin features.
    Details: `.cursor/context/2026-08-05-teaching-comments.md`.
 5. please utilize odin's procedure scoping as the braces could help to read
    easily.
-6. do not change code directly, consult first before applying anything.
-7. if a mid-code decision is unclear, consult first before proceeding.
-8. **Sub-agent offload:** If the current work is a heavy task or long workflow
+6. **Spacing around control flow and variable groups.** After a control-flow
+   block (`if` / `for` / `switch` / `else`) that covers one concern, leave a
+   blank line before the next statement. Same for distinct variable setup
+   groups — space between them so each unit of work can breathe. Do not pack
+   many `if` clamps or assignments back-to-back with no blank lines.
+7. **At most two procedure arguments.** If a proc needs three or more values,
+   pack them into a struct (e.g. `Rect`, `Circle`, `Menu_Option_Draw`) and pass
+   that. Two args max (a `^Game_State` plus one value is fine). Prefer named
+   struct literals at call sites over long positional lists.
+8. do not change code directly, consult first before applying anything.
+9. if a mid-code decision is unclear, consult first before proceeding.
+10. **Sub-agent offload:** If the current work is a heavy task or long workflow
    (roughly running over ~3 minutes, or clearly too large for one agent
    turn—broad exploration, multi-module digs, long test/fix loops), spawn a
    sub-agent for that slice. Pass the relevant `.cursor/context/` notes,
@@ -52,14 +61,14 @@ responsible engineer to learn and capture odin features.
    the same project rules and shared understanding. Keep ownership of
    consult-first decisions in the parent; use the sub-agent for parallel or
    isolated execution, not to bypass confirmation.
-9. never spawn plans, just use the context making plus beads issues. if we're
+11. never spawn plans, just use the context making plus beads issues. if we're
     ongoing into a different feature or idea, you can run /grill-me skill and
     proceed to ask me questions about what can we do about it. once the shape is
     agreed, write the understanding into `.cursor/context/` and the work into
     `br`.
-10. every `.cursor/context/*.md` log or baseline update must include the date
+12. every `.cursor/context/*.md` log or baseline update must include the date
     in the filename using `YYYY-MM-DD-<feature>.md`.
-11. **Task tracking is beads, always.** every piece of work — mine or something
+13. **Task tracking is beads, always.** every piece of work — mine or something
     you spot yourself — gets `br create` first, starting at status `open` (this
     is our "todo"). move it with `br update <id> --claim` when you actually
     start (that sets `in_progress`, our "doing"), and finish with
@@ -68,7 +77,7 @@ responsible engineer to learn and capture odin features.
     `open` / `in_progress` / `closed` because `br ready` only surfaces `open`;
     words like `todo` or `doing` are accepted by the CLI but silently vanish
     from `br ready`.
-12. **Beads issues must be verbose enough to read cold.** when you `br create`,
+14. **Beads issues must be verbose enough to read cold.** when you `br create`,
     always set `-p` (priority) and `-l` (labels from the fixed vocab in
     `.cursor/context/2026-08-04-beads-jj-workflow.md`: `area:*` + `kind:*`).
     write a description I can understand months later without any chat history.
@@ -80,7 +89,7 @@ responsible engineer to learn and capture odin features.
     really changed and any decision that shifted mid-flight — then close it with
     `--reason` carrying the proof. prefer `--description-file` for anything with
     markdown lists or code so shell quoting cannot mangle it.
-13. **Always answer in `caveman ultra`.** Load the `caveman` skill at
+15. **Always answer in `caveman ultra`.** Load the `caveman` skill at
     `~/.agents/skills/caveman/SKILL.md` and run it at the `ultra` intensity for
     every chat reply in this repo, without waiting for me to invoke it. Stays on
     for the whole session; only I can turn it off with "stop caveman" or

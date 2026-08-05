@@ -52,7 +52,7 @@ reset_game_clears_gameplay_keeps_clouds :: proc(t: ^testing.T) {
 	defer delete_test_state(&state)
 
 	append(&state.projectiles, test_projectile(Position{x = 1, y = 2}))
-	append(&state.blocks, test_block(Position{x = 3, y = 4}))
+	append(&state.blocks, Block{pos = Position{x = 3, y = 4}})
 	append(&state.clouds, test_cloud(Position{x = 5, y = 6}))
 	append(&state.hits, test_hit(Position{x = 7, y = 8}, 5))
 	append(&state.pickups, test_pickup(Position{x = 9, y = 10}))

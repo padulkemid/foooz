@@ -10,6 +10,20 @@ Position :: struct {
 	y: f32,
 }
 
+// Axis-aligned box in world space. Prefer this over loose x/y/w/h args so
+// overlap helpers stay at ≤2 parameters.
+Rect :: struct {
+	pos:    Position,
+	width:  f32,
+	height: f32,
+}
+
+// Circle in world space (pickups). Paired with `Rect` for circle↔AABB tests.
+Circle :: struct {
+	pos:    Position,
+	radius: f32,
+}
+
 // Player shot. Only needs a position — size/speed come from config constants
 // when moving and drawing.
 Projectile :: struct {

@@ -56,16 +56,6 @@ delete_test_state :: proc(state: ^Game_State) {
 	delete(state.pickups)
 }
 
-// Builds a Block at `pos` with optional drift. Defaults: Green, stationary.
-test_block :: proc(
-	pos: Position,
-	vel_x: f32 = 0,
-	vel_y: f32 = 0,
-	kind: Block_Kind = .Green,
-) -> Block {
-	return Block{kind = kind, pos = pos, vel_x = vel_x, vel_y = vel_y}
-}
-
 // Builds a projectile at `pos`.
 test_projectile :: proc(pos: Position) -> Projectile {
 	return Projectile{pos = pos}
@@ -89,9 +79,12 @@ test_pickup :: proc(pos: Position) -> Pickup {
 // Locks: overlapping AABBs must report a hit.
 @(test)
 rect_overlaps_detects_overlap :: proc(t: ^testing.T) {
+	a := Rect{pos = Position{x = 0, y = 0}, width = 10, height = 10}
+	b := Rect{pos = Position{x = 5, y = 5}, width = 10, height = 10}
+
 	testing.expect(
 		t,
-		rect_overlaps(0, 0, 10, 10, 5, 5, 10, 10),
+		rect_overlaps(a, b),
 		"rectangles sharing a quadrant must overlap",
 	)
 }
@@ -99,9 +92,12 @@ rect_overlaps_detects_overlap :: proc(t: ^testing.T) {
 // Locks: distant AABBs must not report a hit.
 @(test)
 rect_overlaps_rejects_separate :: proc(t: ^testing.T) {
+	a := Rect{pos = Position{x = 0, y = 0}, width = 10, height = 10}
+	b := Rect{pos = Position{x = 100, y = 100}, width = 10, height = 10}
+
 	testing.expect(
 		t,
-		!rect_overlaps(0, 0, 10, 10, 100, 100, 10, 10),
+		!rect_overlaps(a, b),
 		"distant rectangles must not overlap",
 	)
 }
@@ -110,9 +106,12 @@ rect_overlaps_rejects_separate :: proc(t: ^testing.T) {
 // projectile grazing a Block's boundary does not score a hit.
 @(test)
 rect_overlaps_rejects_shared_edge :: proc(t: ^testing.T) {
+	a := Rect{pos = Position{x = 0, y = 0}, width = 10, height = 10}
+	b := Rect{pos = Position{x = 10, y = 0}, width = 10, height = 10}
+
 	testing.expect(
 		t,
-		!rect_overlaps(0, 0, 10, 10, 10, 0, 10, 10),
+		!rect_overlaps(a, b),
 		"rectangles sharing exactly one edge must not overlap",
 	)
 }
@@ -123,7 +122,7 @@ projectile_hit_removes_both_and_scores :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	append(&state.blocks, test_block(TEST_POS_ON_SCREEN))
+	append(&state.blocks, Block{pos = TEST_POS_ON_SCREEN})
 	append(&state.projectiles, test_projectile(TEST_POS_HIT_OVERLAP))
 
 	projectile_block_hits(&state)
@@ -141,8 +140,8 @@ projectile_hit_consumes_one_block :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	append(&state.blocks, test_block(TEST_POS_ON_SCREEN))
-	append(&state.blocks, test_block(Position{x = 105, y = 100}))
+	append(&state.blocks, Block{pos = TEST_POS_ON_SCREEN})
+	append(&state.blocks, Block{pos = Position{x = 105, y = 100}})
 	append(&state.projectiles, test_projectile(TEST_POS_HIT_OVERLAP))
 
 	projectile_block_hits(&state)
@@ -157,7 +156,7 @@ projectile_miss_changes_nothing :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	append(&state.blocks, test_block(TEST_POS_ORIGIN))
+	append(&state.blocks, Block{pos = TEST_POS_ORIGIN})
 	append(&state.projectiles, test_projectile(TEST_POS_FAR))
 
 	projectile_block_hits(&state)
@@ -174,7 +173,7 @@ violet_hit_scores_and_drops_pickup :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	append(&state.blocks, test_block(TEST_POS_ON_SCREEN, kind = .Violet))
+	append(&state.blocks, Block{kind = .Violet, pos = TEST_POS_ON_SCREEN})
 	append(&state.projectiles, test_projectile(TEST_POS_HIT_OVERLAP))
 
 	projectile_block_hits(&state)
@@ -218,7 +217,7 @@ block_spawn_kind_respects_green_kill_cadence :: proc(t: ^testing.T) {
 	state.green_kills = BLOCK_VIOLET_EVERY_GREEN_KILLS
 	testing.expect_value(t, block_spawn_kind(&state), Block_Kind.Violet)
 
-	append(&state.blocks, test_block(TEST_POS_ON_SCREEN, kind = .Violet))
+	append(&state.blocks, Block{kind = .Violet, pos = TEST_POS_ON_SCREEN})
 	testing.expect_value(t, block_spawn_kind(&state), Block_Kind.Green)
 }
 
@@ -229,7 +228,7 @@ block_cleanup_resets_green_kills_on_violet_exit :: proc(t: ^testing.T) {
 	defer delete_test_state(&state)
 
 	state.green_kills = 10
-	append(&state.blocks, test_block(TEST_POS_OFF_BOTTOM, kind = .Violet))
+	append(&state.blocks, Block{kind = .Violet, pos = TEST_POS_OFF_BOTTOM})
 
 	block_cleanup(&state)
 
