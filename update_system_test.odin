@@ -2,6 +2,10 @@ package main
 
 import "core:testing"
 
+// Test runner / expect helpers / fixture ownership: see the primer at the top
+// of `collision_system_test.odin`.
+
+// Locks: spawn interval starts at the configured start value and shrinks later.
 @(test)
 spawn_interval_shrinks_with_time :: proc(t: ^testing.T) {
 	early := enemy_spawn_interval(0)
@@ -27,6 +31,7 @@ spawn_interval_never_below_floor :: proc(t: ^testing.T) {
 	}
 }
 
+// Locks: player pushed past every screen edge snaps back onto that edge.
 @(test)
 clamp_player_holds_every_edge :: proc(t: ^testing.T) {
 	state := make_test_state()
@@ -43,6 +48,7 @@ clamp_player_holds_every_edge :: proc(t: ^testing.T) {
 	testing.expect_value(t, state.player.y, f32(SCREEN_HEIGHT - RECT_HEIGHT))
 }
 
+// Locks: an already in-bounds player is left untouched.
 @(test)
 clamp_player_leaves_inside_alone :: proc(t: ^testing.T) {
 	state := make_test_state()
@@ -55,6 +61,7 @@ clamp_player_leaves_inside_alone :: proc(t: ^testing.T) {
 	testing.expect_value(t, state.player.y, TEST_POS_INSIDE.y)
 }
 
+// Locks: projectiles move up by speed and ones past the top edge are removed.
 @(test)
 projectiles_rise_and_expire :: proc(t: ^testing.T) {
 	state := make_test_state()
@@ -70,6 +77,7 @@ projectiles_rise_and_expire :: proc(t: ^testing.T) {
 	testing.expect_value(t, state.projectiles[0].pos.y, alive_y - PROJECTILE_SPEED)
 }
 
+// Locks: one drift tick adds vel_x / vel_y independently on both axes.
 @(test)
 enemy_drift_moves_both_axes :: proc(t: ^testing.T) {
 	state := make_test_state()
@@ -121,6 +129,7 @@ enemy_cleanup_reaps_all_four_edges :: proc(t: ^testing.T) {
 	testing.expect_value(t, state.enemies[0].pos.y, TEST_POS_ON_SCREEN.y)
 }
 
+// Locks: clouds past the bottom are removed; still-visible clouds stay.
 @(test)
 cloud_cleanup_reaps_below_screen :: proc(t: ^testing.T) {
 	state := make_test_state()
@@ -134,6 +143,7 @@ cloud_cleanup_reaps_below_screen :: proc(t: ^testing.T) {
 	testing.expect_value(t, len(state.clouds), 1)
 }
 
+// Locks: ttl hits zero → effect removed; survivors decrement by one.
 @(test)
 hit_cleanup_expires_effects :: proc(t: ^testing.T) {
 	state := make_test_state()
@@ -148,6 +158,7 @@ hit_cleanup_expires_effects :: proc(t: ^testing.T) {
 	testing.expect_value(t, state.hits[0].ttl, 4)
 }
 
+// Locks: world scroll shifts player, projectiles, enemies, and hits down together.
 @(test)
 world_scroll_shifts_gameplay_entities :: proc(t: ^testing.T) {
 	state := make_test_state()
@@ -166,6 +177,7 @@ world_scroll_shifts_gameplay_entities :: proc(t: ^testing.T) {
 	testing.expect_value(t, state.hits[0].pos.y, f32(WORLD_SCROLL_SPEED))
 }
 
+// Locks: update_clouds scrolls survivors and reaps clouds already below screen.
 @(test)
 update_clouds_scrolls_and_reaps :: proc(t: ^testing.T) {
 	state := make_test_state()

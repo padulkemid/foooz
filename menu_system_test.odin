@@ -2,6 +2,10 @@ package main
 
 import "core:testing"
 
+// Test runner / expect helpers / fixture ownership: see the primer at the top
+// of `collision_system_test.odin`.
+
+// Locks: menu selection wraps forward Start → Quit → Start.
 @(test)
 next_option_wraps_forward :: proc(t: ^testing.T) {
 	testing.expect_value(t, next_option(Menu_Option.Start, 1), Menu_Option.Quit)
@@ -16,6 +20,7 @@ next_option_wraps_backward :: proc(t: ^testing.T) {
 	testing.expect_value(t, next_option(Menu_Option.Start, -1), Menu_Option.Quit)
 }
 
+// Locks: any delta in a small band still lands inside the enum range.
 @(test)
 next_option_stays_in_range :: proc(t: ^testing.T) {
 	count := len(Menu_Option)
@@ -33,12 +38,14 @@ next_option_stays_in_range :: proc(t: ^testing.T) {
 	}
 }
 
+// Locks: the same wrap helper works for Pause_Option, not only Menu_Option.
 @(test)
 next_option_works_for_pause_enum :: proc(t: ^testing.T) {
 	testing.expect_value(t, next_option(Pause_Option.Continue, 1), Pause_Option.Quit)
 	testing.expect_value(t, next_option(Pause_Option.Quit, 1), Pause_Option.Continue)
 }
 
+// Locks: reset clears gameplay + counters but keeps the shared sky clouds.
 @(test)
 reset_game_clears_gameplay_keeps_clouds :: proc(t: ^testing.T) {
 	state := make_test_state()

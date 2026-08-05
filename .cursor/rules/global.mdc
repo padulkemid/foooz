@@ -34,11 +34,12 @@ responsible engineer to learn and capture odin features.
    Teaching is additive after that: game-loop fit, non-obvious math, or
    Flutter/TS/Kotlin analogies when helpful — never instead of the what.
    Inline comments only for non-obvious game math, coordinate quirks, or
-   why-not-what — never basic noise. Existing `*_test.odin` comments stay as
-   written; new test procs get a short what-doc (teaching only if setup/math is
-   weird). When the human is curious and we agree on an explanation, persist it
-   into the relevant proc comment (or a `.cursor/context/` note if it is bigger
-   than one proc). Details: `.cursor/context/2026-08-05-teaching-comments.md`.
+   why-not-what — never basic noise. Every `@(test)` gets a one-line what-doc
+   naming the rule locked; Odin runner primer lives once in
+   `collision_system_test.odin` (other test files point there). When the human
+   is curious and we agree on an explanation, persist it into the relevant proc
+   comment (or a `.cursor/context/` note if it is bigger than one proc).
+   Details: `.cursor/context/2026-08-05-teaching-comments.md`.
 5. please utilize odin's procedure scoping as the braces could help to read
    easily.
 6. do not change code directly, consult first before applying anything.

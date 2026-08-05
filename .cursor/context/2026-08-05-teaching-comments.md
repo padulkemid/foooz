@@ -24,9 +24,11 @@ file reread.
    mental model without an AI sitting next to you.
 4. **Non-test sources** use what + teaching. A one-time pass over the existing
    tree was done 2026-08-05; keep the same bar for every new non-test proc.
-5. **Tests:** leave comments on already-written `*_test.odin` alone. New test
-   procs get a short **what** doc only; add teaching only when the setup or math
-   is non-obvious.
+5. **Tests:** every `@(test)` gets a one-line **what** doc naming the rule
+   locked (not a restatement of the asserts). Keep "why" comments for tricky
+   setup/math. Odin runner basics (`@(test)`, expect helpers, `odin test .`,
+   fixture ownership) live once at the top of `collision_system_test.odin`;
+   other test files point there. Same bar for new tests.
 
 ## Curiosity path
 

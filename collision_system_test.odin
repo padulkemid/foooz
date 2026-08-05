@@ -2,6 +2,18 @@ package main
 
 import "core:testing"
 
+// Odin testing primer (shared by all `*_test.odin` in this package):
+//
+// - `@(test)` marks a proc for the runner. Run with `odin test .` from the
+//   package root — same idea as `./gradlew test` or `flutter test`, but the
+//   attribute (not a naming convention) is what registers the case.
+// - `testing.expect` = bool assertion with a message (JUnit assertTrue).
+// - `testing.expect_value` = equality check (assertEquals).
+// - `testing.expectf` = formatted failure message when you need printf-style
+//   detail (like assert with string interpolation).
+// - Fixtures below build their own `[dynamic]` arrays so cases stay isolated;
+//   always `defer delete_test_state` (≈ try/finally cleanup).
+
 // Shared fixtures for the suite. Named once so tests do not reinvent the same
 // coordinates, and so retuning a fixture updates every case that depends on it.
 TEST_POS_ORIGIN :: Position{x = 0, y = 0}
@@ -60,6 +72,7 @@ test_hit :: proc(pos: Position, ttl: i32) -> Hit_Effect {
 	return Hit_Effect{pos = pos, ttl = ttl}
 }
 
+// Locks: overlapping AABBs must report a hit.
 @(test)
 rect_overlaps_detects_overlap :: proc(t: ^testing.T) {
 	testing.expect(
@@ -69,6 +82,7 @@ rect_overlaps_detects_overlap :: proc(t: ^testing.T) {
 	)
 }
 
+// Locks: distant AABBs must not report a hit.
 @(test)
 rect_overlaps_rejects_separate :: proc(t: ^testing.T) {
 	testing.expect(
@@ -89,6 +103,7 @@ rect_overlaps_rejects_shared_edge :: proc(t: ^testing.T) {
 	)
 }
 
+// Locks: one overlapping shot removes both entities, awards score, spawns a hit ring.
 @(test)
 projectile_hit_removes_both_and_scores :: proc(t: ^testing.T) {
 	state := make_test_state()
@@ -121,6 +136,7 @@ projectile_hit_consumes_one_enemy :: proc(t: ^testing.T) {
 	testing.expect_value(t, state.score, ENEMY_SCORE)
 }
 
+// Locks: a miss leaves enemies, projectiles, score, and hit effects unchanged.
 @(test)
 projectile_miss_changes_nothing :: proc(t: ^testing.T) {
 	state := make_test_state()
