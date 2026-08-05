@@ -54,6 +54,13 @@ not move horizontally until it has entered view. Sideways drift resumes at
 `pos.y >= 0`.
 _Avoid_: full drift while clipped above the screen
 
+**Spawn gate**:
+The centred corridor Blocks enter and drift inside — half the screen wide. Spawn x
+is drawn inside it, and once in view a Block's sideways drift is clamped to it, so
+reaching a gate edge stops the horizontal motion and the Block keeps falling
+straight down.
+_Avoid_: full-width spawns, bouncing off the gate edge, blocks exiting sideways
+
 **Drift-band ramp**:
 Difficulty lever that raises the min/max drift speeds used when **new** Blocks
 roll velocity. Already-alive Blocks keep spawn-time vel. Runs alongside spawn-rate
@@ -73,7 +80,12 @@ _Avoid_: rewriting living Blocks’ velocity each frame, replacing spawn denser
   first Violet none ever appeared again.
 - Blocks hold horizontal drift until they enter view (`pos.y >= 0`), so spawns
   cannot wander off sideways above the screen. Vertical motion is unaffected.
-- Base drift band raised to 0.6–2.1 (was 0.5–2.0) for a slightly faster pace.
+- **Revised 2026-08-05:** Blocks spawn inside a centred 480px gate and their
+  horizontal drift is clamped to it. This retires the "free to travel out of
+  screen bounds" part of **Drifting enemy** for the sides only — falling off the
+  bottom is still how a Block leaves. Clamp, not bounce.
+- Base drift band raised to 0.7–2.2 (was 0.5–2.0) and the opening spawn interval
+  shortened to 70 frames (was 90) for a livelier start.
 - Violet death spawns one Pickup at centre. First collect adds `.Double_Shot` to
   the power bit-set; later collects are no-ops this MVP (more powers later).
 - Double Shot uses the existing `[dynamic]Projectile` — append two shots, no

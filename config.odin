@@ -63,8 +63,14 @@ BLOCK_VIOLET_SCORE :: 20
 // Added to each drift-axis magnitude after the normal band roll (sign kept).
 BLOCK_VIOLET_DRIFT_BONUS :: 0.25
 
-BLOCK_DRIFT_SPEED_MIN :: 0.6
-BLOCK_DRIFT_SPEED_MAX :: 2.1
+BLOCK_DRIFT_SPEED_MIN :: 0.7
+BLOCK_DRIFT_SPEED_MAX :: 2.2
+
+// Blocks enter through a centred corridor instead of the whole width, and their
+// horizontal drift is clamped to it, so they stay in the play area.
+BLOCK_GATE_WIDTH :: 480
+BLOCK_GATE_LEFT :: (SCREEN_WIDTH - BLOCK_GATE_WIDTH) / 2
+BLOCK_GATE_RIGHT :: BLOCK_GATE_LEFT + BLOCK_GATE_WIDTH
 BLOCK_DRIFT_SIDES :: [2]f32{-1, 1}
 // `rl.GetRandomValue` only deals in integers, so drift speeds are drawn in
 // hundredths and scaled back down.
@@ -93,7 +99,7 @@ CLOUD_SPAWN_EVERY_FRAMES :: 60
 
 WORLD_SCROLL_SPEED :: 2
 
-BLOCK_SPAWN_START_FRAMES :: 90
+BLOCK_SPAWN_START_FRAMES :: 70
 BLOCK_SPAWN_MIN_FRAMES :: 18
 BLOCK_SPAWN_STEP_FRAMES :: 6
 BLOCK_SPAWN_STEP_EVERY_FRAMES :: 360

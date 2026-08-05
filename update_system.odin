@@ -160,7 +160,7 @@ spawn_block :: proc(state: ^Game_State) {
 	height := block_height(kind)
 
 	for _ in 0 ..< 8 {
-		x := f32(rl.GetRandomValue(0, i32(SCREEN_WIDTH - width)))
+		x := f32(rl.GetRandomValue(BLOCK_GATE_LEFT, i32(BLOCK_GATE_RIGHT - width)))
 		y: f32 = -height
 		spawn_rect := Rect{
 			pos    = Position{x = x, y = y},
@@ -221,27 +221,44 @@ hit_cleanup :: proc(state: ^Game_State) {
 	}
 }
 
+// Holds a Block inside the centre gate. Reaching an edge stops the sideways
+// motion — the Block keeps falling straight down from there. No bouncing.
+clamp_block_to_gate :: proc(block: ^Block) {
+	right_limit := f32(BLOCK_GATE_RIGHT) - block_width(block.kind)
+
+	if block.pos.x < BLOCK_GATE_LEFT {
+		block.pos.x = BLOCK_GATE_LEFT
+	}
+
+	if block.pos.x > right_limit {
+		block.pos.x = right_limit
+	}
+}
+
 // Applies each Block's own drift. Vertical drift stacks on top of world scroll
-// and is deliberately unbounded — leaving the screen is intended and
+// and is deliberately unbounded — falling off the bottom is intended and
 // `block_cleanup` reaps them after.
 //
-// Horizontal drift is held back until the Block has entered view (`pos.y >= 0`).
-// Blocks spawn above the top edge, so drifting sideways up there let them wander
-// out of bounds before the player ever saw them.
+// Horizontal drift only runs once the Block has entered view (`pos.y >= 0`) and
+// is clamped to the centre gate. Blocks spawn above the top edge, so drifting
+// sideways up there let them wander off before the player ever saw them.
 block_drift :: proc(state: ^Game_State) {
 	for &block in state.blocks {
 		if block.pos.y >= 0 {
 			block.pos.x += block.vel_x
+
+			clamp_block_to_gate(&block)
 		}
 
 		block.pos.y += block.vel_y
 	}
 }
 
-// Removes Blocks that leave any screen edge. Horizontal bounds are required or
-// sideways exits leak forever in the dynamic array. An unkilled Violet keeps the
-// green-kill progress, so the next spawn tick offers another Violet instead of
-// making the player earn the whole cadence again.
+// Removes Blocks that leave any screen edge. The side bounds are unreachable now
+// that drift is clamped to the centre gate; they stay as a safety net in case the
+// gate is widened or removed later. An unkilled Violet keeps the green-kill
+// progress, so the next spawn tick offers another Violet instead of making the
+// player earn the whole cadence again.
 block_cleanup :: proc(state: ^Game_State) {
 	#reverse for block, i in state.blocks {
 		w := block_width(block.kind)

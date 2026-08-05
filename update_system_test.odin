@@ -84,12 +84,56 @@ block_drift_moves_both_axes :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	append(&state.blocks, Block{pos = TEST_POS_ON_SCREEN, vel_x = TEST_DRIFT_VEL_X, vel_y = TEST_DRIFT_VEL_Y})
+	append(&state.blocks, Block{pos = TEST_POS_IN_GATE, vel_x = TEST_DRIFT_VEL_X, vel_y = TEST_DRIFT_VEL_Y})
 
 	block_drift(&state)
 
-	testing.expect_value(t, state.blocks[0].pos.x, TEST_POS_ON_SCREEN.x + TEST_DRIFT_VEL_X)
-	testing.expect_value(t, state.blocks[0].pos.y, TEST_POS_ON_SCREEN.y + TEST_DRIFT_VEL_Y)
+	testing.expect_value(t, state.blocks[0].pos.x, TEST_POS_IN_GATE.x + TEST_DRIFT_VEL_X)
+	testing.expect_value(t, state.blocks[0].pos.y, TEST_POS_IN_GATE.y + TEST_DRIFT_VEL_Y)
+}
+
+// Locks: drift stops at both gate edges instead of carrying a Block off screen.
+@(test)
+block_drift_clamps_to_gate :: proc(t: ^testing.T) {
+	state := make_test_state()
+	defer delete_test_state(&state)
+
+	right_limit := f32(BLOCK_GATE_RIGHT) - BLOCK_GREEN_WIDTH
+
+	append(&state.blocks, Block{pos = Position{x = BLOCK_GATE_LEFT, y = 100}, vel_x = -2})
+	append(&state.blocks, Block{pos = Position{x = right_limit, y = 100}, vel_x = 2})
+
+	block_drift(&state)
+
+	testing.expect_value(t, state.blocks[0].pos.x, f32(BLOCK_GATE_LEFT))
+	testing.expect_value(t, state.blocks[1].pos.x, right_limit)
+}
+
+// Locks: spawns always enter through the centre gate, never the far edges.
+@(test)
+spawn_block_stays_inside_gate :: proc(t: ^testing.T) {
+	state := make_test_state()
+	defer delete_test_state(&state)
+
+	state.player = Position{x = 0, y = SCREEN_HEIGHT - RECT_HEIGHT}
+
+	for _ in 0 ..< 20 {
+		clear(&state.blocks)
+		state.frame = BLOCK_SPAWN_START_FRAMES
+		spawn_block(&state)
+
+		testing.expect_value(t, len(state.blocks), 1)
+
+		block := state.blocks[0]
+		right_limit := f32(BLOCK_GATE_RIGHT) - block_width(block.kind)
+
+		testing.expectf(
+			t,
+			block.pos.x >= BLOCK_GATE_LEFT && block.pos.x <= right_limit,
+			"spawn x %f fell outside the gate",
+			block.pos.x,
+		)
+	}
 }
 
 // Locks: a Block still above the top edge falls but does not slide sideways, so

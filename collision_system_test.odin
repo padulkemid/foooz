@@ -30,6 +30,8 @@ TEST_POS_OFF_TOP :: Position{x = 100, y = -BLOCK_GREEN_HEIGHT - 1}
 TEST_POS_OFF_LEFT :: Position{x = -BLOCK_GREEN_WIDTH - 1, y = 100}
 TEST_POS_OFF_RIGHT :: Position{x = SCREEN_WIDTH + 1, y = 100}
 TEST_POS_HIT_OVERLAP :: Position{x = 110, y = 110}
+// Inside the centre spawn gate, so gate clamping leaves it alone.
+TEST_POS_IN_GATE :: Position{x = SCREEN_WIDTH / 2, y = 100}
 TEST_DRIFT_VEL_X :: f32(-1.5)
 TEST_DRIFT_VEL_Y :: f32(0.5)
 
