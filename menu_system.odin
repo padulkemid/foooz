@@ -177,6 +177,10 @@ draw_menu :: proc(app: ^App_State) {
 	})
 
 	draw_screen_hints(MENU_HINT, MENU_ESC_HINT)
+
+	maker_x := SCREEN_WIDTH - rl.MeasureText(MENU_MAKER, UI_FONT_SMALL) - UI_PADDING
+	maker_y: i32 = SCREEN_HEIGHT - UI_FONT_SMALL - UI_PADDING
+	rl.DrawText(MENU_MAKER, maker_x, maker_y, UI_FONT_SMALL, rl.DARKGRAY)
 }
 
 // Draws the pause overlay over a frozen render of the live run. Does not tick

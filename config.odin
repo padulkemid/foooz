@@ -9,10 +9,10 @@ package main
 // (`90` frames ≈ 1.5s at 60 FPS).
 
 WINDOW_TITLE :: "foooz"
-VERSION_LABEL :: "v0.0.1-alpha"
+VERSION_LABEL :: "v0.0.2-alpha"
 MOVT_INFO :: "WASD or Arrows to move"
 PROJ_INFO :: "Hold SPACE to shoot"
-MAKER :: "foooz by padulkemid"
+MENU_MAKER :: "by padulkemid"
 SCORE :: "Score: %d"
 
 MENU_TITLE :: "foooz"
@@ -103,14 +103,18 @@ BLOCK_BEIGE_GREEN_KILLS_MAX :: 28
 
 PICKUP_RADIUS :: 12
 
-// Timed power durations at 60 FPS: Double Shot 4s, Orbit Pulse 2s.
-POWER_DOUBLE_SHOT_DURATION_FRAMES :: 240
-POWER_ORBIT_PULSE_DURATION_FRAMES :: 120
+// Timed power durations at 60 FPS: Double Shot 8s, Orbit Pulse 6s.
+POWER_DOUBLE_SHOT_DURATION_FRAMES :: 480
+POWER_ORBIT_PULSE_DURATION_FRAMES :: 360
 
 POWER_BAR_WIDTH :: 80
 POWER_BAR_HEIGHT :: 6
 POWER_BAR_GAP :: 4
 POWER_BAR_TOP_PAD :: 4
+
+// Black outlines so fills stay readable on the skyblue backdrop.
+BLOCK_STROKE :: 2.0
+PROJECTILE_STROKE :: 1.5
 
 ORBIT_ORB_RADIUS :: 8
 ORBIT_ORB_SPEED :: 30

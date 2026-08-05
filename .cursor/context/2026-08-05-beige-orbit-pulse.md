@@ -5,8 +5,8 @@ Scope agreed 2026-08-05 after grill. Extends the Blocks / Power_Up model from
 no task lists.
 
 **Supersedes** the Double Shot “lasts for the rest of the run” decision in that
-note: Double Shot is now a **timed** power (4s) with a HUD duration bar. Orbit
-Pulse introduces a second timed power that stacks with it.
+note: Double Shot is now a **timed** power (8s) with a HUD duration bar. Orbit
+Pulse introduces a second timed power (6s) that stacks with it.
 
 ## Language
 
@@ -17,7 +17,7 @@ faster than Violet’s +0.25).
 _Avoid_: boss, tan block, third enemy as a type name
 
 **Orbit Pulse**:
-A timed `Power_Up` (2s). While active, every 12 frames (~200ms at 60 FPS) the
+A timed `Power_Up` (6s). While active, every 12 frames (~200ms at 60 FPS) the
 player automatically emits four uncontrolled circular orbs in an alternating
 pattern: cardinal (up/down/left/right), then corner (diagonals), then cardinal
 again. Not the main weapon — SPACE still fires rect shots (± Double Shot).
@@ -32,7 +32,7 @@ _Avoid_: bullet as a second name, piercing shot
 
 **Power duration**:
 How long a collected power stays in `power_ups` before it is removed. Double Shot
-= 4s; Orbit Pulse = 2s. Collecting the matching Pickup starts or refreshes that
+= 8s; Orbit Pulse = 6s. Collecting the matching Pickup starts or refreshes that
 timer. Both can be active at once (stack).
 _Avoid_: permanent unlock this MVP, ammo count
 
@@ -62,8 +62,8 @@ time-only beige spawn
 - Add `Block_Kind.Beige` with size 60×60, `rl.BEIGE`, score +30, drift bonus
   +0.35 per axis.
 - Add `Power_Up.Orbit_Pulse`. Double Shot remains the SPACE dual-rect behaviour
-  but is now timed (4s / 240 frames at 60 FPS), not run-long.
-- Orbit Pulse lasts 2s (120 frames): pulse every 12 frames, four orbs, alternate
+  but is now timed (8s / 480 frames at 60 FPS), not run-long.
+- Orbit Pulse lasts 6s (360 frames): pulse every 12 frames, four orbs, alternate
   cardinal ↔ corner from the player. Orb radius 8, speed 30, color BEIGE.
 - Orb–Block collision matches rect projectiles: destroy one Block, award that
   Block’s score / drops, remove the orb. No piercing.

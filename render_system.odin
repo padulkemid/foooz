@@ -12,6 +12,43 @@ world_rect :: proc(r: Rect) -> rl.Rectangle {
 	}
 }
 
+// Fill + black outline for one AABB (player, Blocks, rect projectiles).
+Stroked_Rect_Draw :: struct {
+	rect:  Rect,
+	fill:  rl.Color,
+	line:  f32,
+}
+
+// Fill + black outline for one circle (Orbit orbs).
+Stroked_Circle_Draw :: struct {
+	pos:    Position,
+	radius: f32,
+	fill:   rl.Color,
+	line:   f32,
+}
+
+// Draws a filled rect then a black stroke so it reads on skyblue.
+draw_stroked_rect :: proc(s: Stroked_Rect_Draw) {
+	r := world_rect(s.rect)
+
+	rl.DrawRectangleRec(r, s.fill)
+	rl.DrawRectangleLinesEx(r, s.line, rl.BLACK)
+}
+
+// Draws a filled circle then a black stroke so it reads on skyblue.
+// Uses a thin ring (no DrawCircleLinesEx in this raylib bind) for controllable
+// thickness while staying one pixel-ish visually.
+draw_stroked_circle :: proc(s: Stroked_Circle_Draw) {
+	center := rl.Vector2{s.pos.x, s.pos.y}
+	inner := s.radius - s.line
+	if inner < 0 {
+		inner = 0
+	}
+
+	rl.DrawCircleV(center, s.radius, s.fill)
+	rl.DrawRing(center, inner, s.radius, 0, 360, 32, rl.BLACK)
+}
+
 // Draws one cloud as three overlapping ellipses. Purely visual — no hitbox.
 draw_cloud :: proc(cloud: Cloud) {
 	x := cloud.pos.x
@@ -39,38 +76,42 @@ draw_world_layers :: proc(state: ^Game_State) {
 	draw_clouds(state)
 
 	for block in state.blocks {
-		rl.DrawRectangleRec(
-			world_rect(Rect{
+		draw_stroked_rect(Stroked_Rect_Draw{
+			rect = Rect{
 				pos    = block.pos,
 				width  = block_width(block.kind),
 				height = block_height(block.kind),
-			}),
-			block_color(block.kind),
-		)
+			},
+			fill = block_color(block.kind),
+			line = BLOCK_STROKE,
+		})
 	}
 
-	rl.DrawRectangleRec(
-		world_rect(Rect{pos = state.player, width = RECT_WIDTH, height = RECT_HEIGHT}),
-		rl.RED,
-	)
+	draw_stroked_rect(Stroked_Rect_Draw{
+		rect = Rect{pos = state.player, width = RECT_WIDTH, height = RECT_HEIGHT},
+		fill = rl.RED,
+		line = BLOCK_STROKE,
+	})
 
 	for p in state.projectiles {
-		rl.DrawRectangleRec(
-			world_rect(Rect{
+		draw_stroked_rect(Stroked_Rect_Draw{
+			rect = Rect{
 				pos    = p.pos,
 				width  = PROJECTILE_WIDTH,
 				height = PROJECTILE_HEIGHT,
-			}),
-			rl.YELLOW,
-		)
+			},
+			fill = rl.YELLOW,
+			line = PROJECTILE_STROKE,
+		})
 	}
 
 	for orb in state.orbit_orbs {
-		rl.DrawCircleV(
-			rl.Vector2{orb.pos.x, orb.pos.y},
-			ORBIT_ORB_RADIUS,
-			rl.BEIGE,
-		)
+		draw_stroked_circle(Stroked_Circle_Draw{
+			pos    = orb.pos,
+			radius = ORBIT_ORB_RADIUS,
+			fill   = rl.BEIGE,
+			line   = PROJECTILE_STROKE,
+		})
 	}
 
 	for pickup in state.pickups {
