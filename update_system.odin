@@ -176,6 +176,7 @@ update_clouds :: proc(state: ^Game_State) {
 	for &cloud in state.clouds {
 		cloud.pos.y += WORLD_SCROLL_SPEED
 	}
+
 	spawn_cloud(state)
 	cloud_cleanup(state)
 }
