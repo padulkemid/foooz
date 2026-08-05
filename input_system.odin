@@ -2,19 +2,28 @@ package main
 
 import rl "vendor:raylib"
 
-// Spawns a projectile while SPACE is held, gated by `shot_cd` so holding the
-// key does not fire every frame. Spawn point is the top-center of the player
-// rect (y decreases = toward the top of the screen in raylib coords).
+// Appends one projectile at (x, y) relative to the open shot list.
+append_projectile :: proc(state: ^Game_State, x, y: f32) {
+	append(&state.projectiles, Projectile{pos = Position{x = x, y = y}})
+}
+
+// Spawns shots while SPACE is held, gated by `shot_cd`. Single shot centres on
+// the player top; Double Shot places two inset from left/right (`PROJECTILE_DOUBLE_PAD`).
 projectile_control :: proc(state: ^Game_State) {
 	if rl.IsKeyDown(.SPACE) && state.shot_cd <= 0 {
-		p := Projectile {
-			pos = Position{
-				x = state.player.x + (RECT_WIDTH / 2) - (PROJECTILE_WIDTH / 2),
-				y = state.player.y - PROJECTILE_HEIGHT,
-			},
+		y := state.player.y - PROJECTILE_HEIGHT
+
+		if .Double_Shot in state.power_ups {
+			left_x := state.player.x + PROJECTILE_DOUBLE_PAD
+			right_x :=
+				state.player.x + RECT_WIDTH - PROJECTILE_DOUBLE_PAD - PROJECTILE_WIDTH
+			append_projectile(state, left_x, y)
+			append_projectile(state, right_x, y)
+		} else {
+			x := state.player.x + (RECT_WIDTH / 2) - (PROJECTILE_WIDTH / 2)
+			append_projectile(state, x, y)
 		}
 
-		append(&state.projectiles, p)
 		state.shot_cd = PROJECTILE_SHOT_COOLDOWN_FRAMES
 	}
 }

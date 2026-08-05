@@ -1,5 +1,7 @@
 package main
 
+import rl "vendor:raylib"
+
 // 2D point in screen space. Origin is top-left (raylib / most 2D APIs):
 // +x right, +y down. `f32` so entities can drift by fractions of a pixel per
 // frame (integer pixels would look steppy).
@@ -14,11 +16,17 @@ Projectile :: struct {
 	pos: Position,
 }
 
-Enemy :: struct {
+// Which hostile Block this is — drives size, color, score, and (later) drops.
+Block_Kind :: enum {
+	Green,
+	Violet,
+}
+
+// Drifting hostile rectangle. Kind chooses look + score; vel is assigned once
+// at spawn and never clamped (leaving the screen is intended).
+Block :: struct {
+	kind:  Block_Kind,
 	pos:   Position,
-	// Per-enemy drift assigned once at spawn, in pixels per frame on both axes.
-	// Never clamped, so an enemy that reaches an edge keeps going and leaves the
-	// screen. Sub-pixel values are the reason `Position` is `f32`.
 	vel_x: f32,
 	vel_y: f32,
 }
@@ -30,23 +38,85 @@ Cloud :: struct {
 	height: i32,
 }
 
-// Short-lived ring drawn where an enemy died. `ttl` counts down in frames
+// Short-lived ring drawn where a Block died. `ttl` counts down in frames
 // (≈ milliseconds / (1000/FPS)), then the effect is removed.
 Hit_Effect :: struct {
 	pos: Position,
 	ttl: i32,
 }
 
+// Collectible dropped by a Violet Block. Circle in world space; scrolls with
+// the run and grants a Power_Up on player overlap.
+Pickup :: struct {
+	pos: Position,
+}
+
+// Named run abilities. Stored as a bit_set so later powers can stack.
+Power_Up :: enum {
+	Double_Shot,
+}
+
+Power_Ups :: bit_set[Power_Up]
+
 // All mutable gameplay data for one run. Lives inside `App_State.game` so Menu
 // / Pause can keep the same allocations. Think "session model", not a Flutter
 // widget state object — systems mutate it each frame by pointer (`^Game_State`).
 Game_State :: struct {
-	player:      Position,
-	projectiles: [dynamic]Projectile,
-	enemies:     [dynamic]Enemy,
-	clouds:      [dynamic]Cloud,
-	hits:        [dynamic]Hit_Effect,
-	score:       i32,
-	frame:       i32,
-	shot_cd:     i32,
+	player:           Position,
+	projectiles:      [dynamic]Projectile,
+	blocks:           [dynamic]Block,
+	clouds:           [dynamic]Cloud,
+	hits:             [dynamic]Hit_Effect,
+	pickups:          [dynamic]Pickup,
+	power_ups:        Power_Ups,
+	score:            i32,
+	frame:            i32,
+	shot_cd:          i32,
+	green_kills:      i32,
+	drift_min:        f32,
+	drift_max:        f32,
+}
+
+// Returns the Block's width in pixels for its kind.
+block_width :: proc(kind: Block_Kind) -> f32 {
+	switch kind {
+	case .Green:
+		return BLOCK_GREEN_WIDTH
+	case .Violet:
+		return BLOCK_VIOLET_WIDTH
+	}
+	return BLOCK_GREEN_WIDTH
+}
+
+// Returns the Block's height in pixels for its kind.
+block_height :: proc(kind: Block_Kind) -> f32 {
+	switch kind {
+	case .Green:
+		return BLOCK_GREEN_HEIGHT
+	case .Violet:
+		return BLOCK_VIOLET_HEIGHT
+	}
+	return BLOCK_GREEN_HEIGHT
+}
+
+// Returns score awarded when this Block kind is destroyed.
+block_score :: proc(kind: Block_Kind) -> i32 {
+	switch kind {
+	case .Green:
+		return BLOCK_GREEN_SCORE
+	case .Violet:
+		return BLOCK_VIOLET_SCORE
+	}
+	return BLOCK_GREEN_SCORE
+}
+
+// Returns the draw color for this Block kind (`rl.GREEN` / `rl.VIOLET`).
+block_color :: proc(kind: Block_Kind) -> rl.Color {
+	switch kind {
+	case .Green:
+		return rl.GREEN
+	case .Violet:
+		return rl.VIOLET
+	}
+	return rl.GREEN
 }

@@ -271,12 +271,14 @@ run_pause_frame :: proc(app: ^App_State) {
 }
 
 // Returns gameplay to a fresh run so every Start Game begins identically.
-// Reuses existing allocations via `clear` (no realloc). Leaves the shared sky
-// alone so Menu ↔ Playing keep one continuous cloud field.
+// Reuses existing allocations via `clear` (no realloc). Clears powers, green-kill
+// cadence, and drift-band ramp. Leaves the shared sky alone so Menu ↔ Playing
+// keep one continuous cloud field.
 reset_game :: proc(state: ^Game_State) {
 	clear(&state.projectiles)
-	clear(&state.enemies)
+	clear(&state.blocks)
 	clear(&state.hits)
+	clear(&state.pickups)
 
 	state.player = Position {
 		x = (SCREEN_WIDTH / 2) - RECT_WIDTH,
@@ -285,4 +287,8 @@ reset_game :: proc(state: ^Game_State) {
 	state.score = 0
 	state.frame = 0
 	state.shot_cd = 0
+	state.power_ups = {}
+	state.green_kills = 0
+	state.drift_min = BLOCK_DRIFT_SPEED_MIN
+	state.drift_max = BLOCK_DRIFT_SPEED_MAX
 }

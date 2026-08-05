@@ -26,8 +26,8 @@ TEST_POS_OFF_BOTTOM_RIGHT :: Position {
 	y = SCREEN_HEIGHT + 100,
 }
 TEST_POS_OFF_BOTTOM :: Position{x = 100, y = SCREEN_HEIGHT + 1}
-TEST_POS_OFF_TOP :: Position{x = 100, y = -ENEMY_HEIGHT - 1}
-TEST_POS_OFF_LEFT :: Position{x = -ENEMY_WIDTH - 1, y = 100}
+TEST_POS_OFF_TOP :: Position{x = 100, y = -BLOCK_GREEN_HEIGHT - 1}
+TEST_POS_OFF_LEFT :: Position{x = -BLOCK_GREEN_WIDTH - 1, y = 100}
 TEST_POS_OFF_RIGHT :: Position{x = SCREEN_WIDTH + 1, y = 100}
 TEST_POS_HIT_OVERLAP :: Position{x = 110, y = 110}
 TEST_DRIFT_VEL_X :: f32(-1.5)
@@ -38,23 +38,32 @@ TEST_DRIFT_VEL_Y :: f32(0.5)
 make_test_state :: proc() -> Game_State {
 	return Game_State {
 		projectiles = make([dynamic]Projectile),
-		enemies = make([dynamic]Enemy),
+		blocks = make([dynamic]Block),
 		clouds = make([dynamic]Cloud),
 		hits = make([dynamic]Hit_Effect),
+		pickups = make([dynamic]Pickup),
+		drift_min = BLOCK_DRIFT_SPEED_MIN,
+		drift_max = BLOCK_DRIFT_SPEED_MAX,
 	}
 }
 
 // Releases everything `make_test_state` allocated.
 delete_test_state :: proc(state: ^Game_State) {
 	delete(state.projectiles)
-	delete(state.enemies)
+	delete(state.blocks)
 	delete(state.clouds)
 	delete(state.hits)
+	delete(state.pickups)
 }
 
-// Builds an enemy at `pos` with optional drift. Defaults leave it stationary.
-test_enemy :: proc(pos: Position, vel_x: f32 = 0, vel_y: f32 = 0) -> Enemy {
-	return Enemy{pos = pos, vel_x = vel_x, vel_y = vel_y}
+// Builds a Block at `pos` with optional drift. Defaults: Green, stationary.
+test_block :: proc(
+	pos: Position,
+	vel_x: f32 = 0,
+	vel_y: f32 = 0,
+	kind: Block_Kind = .Green,
+) -> Block {
+	return Block{kind = kind, pos = pos, vel_x = vel_x, vel_y = vel_y}
 }
 
 // Builds a projectile at `pos`.
@@ -70,6 +79,11 @@ test_cloud :: proc(pos: Position) -> Cloud {
 // Builds a hit effect at `pos` with the given remaining lifetime.
 test_hit :: proc(pos: Position, ttl: i32) -> Hit_Effect {
 	return Hit_Effect{pos = pos, ttl = ttl}
+}
+
+// Builds a pickup centred at `pos`.
+test_pickup :: proc(pos: Position) -> Pickup {
+	return Pickup{pos = pos}
 }
 
 // Locks: overlapping AABBs must report a hit.
@@ -93,7 +107,7 @@ rect_overlaps_rejects_separate :: proc(t: ^testing.T) {
 }
 
 // Touching edges are not an overlap: the comparison is strict on purpose, so a
-// projectile grazing an enemy's boundary does not score a hit.
+// projectile grazing a Block's boundary does not score a hit.
 @(test)
 rect_overlaps_rejects_shared_edge :: proc(t: ^testing.T) {
 	testing.expect(
@@ -103,52 +117,129 @@ rect_overlaps_rejects_shared_edge :: proc(t: ^testing.T) {
 	)
 }
 
-// Locks: one overlapping shot removes both entities, awards score, spawns a hit ring.
+// Locks: one overlapping shot removes both entities, awards Green score, spawns a hit ring.
 @(test)
 projectile_hit_removes_both_and_scores :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	append(&state.enemies, test_enemy(TEST_POS_ON_SCREEN))
+	append(&state.blocks, test_block(TEST_POS_ON_SCREEN))
 	append(&state.projectiles, test_projectile(TEST_POS_HIT_OVERLAP))
 
-	projectile_enemy_hits(&state)
+	projectile_block_hits(&state)
 
-	testing.expect_value(t, len(state.enemies), 0)
+	testing.expect_value(t, len(state.blocks), 0)
 	testing.expect_value(t, len(state.projectiles), 0)
-	testing.expect_value(t, state.score, ENEMY_SCORE)
+	testing.expect_value(t, state.score, BLOCK_GREEN_SCORE)
 	testing.expect_value(t, len(state.hits), 1)
+	testing.expect_value(t, state.green_kills, 1)
 }
 
-// One projectile may only ever consume one enemy, even when several overlap it.
+// One projectile may only ever consume one Block, even when several overlap it.
 @(test)
-projectile_hit_consumes_one_enemy :: proc(t: ^testing.T) {
+projectile_hit_consumes_one_block :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	append(&state.enemies, test_enemy(TEST_POS_ON_SCREEN))
-	append(&state.enemies, test_enemy(Position{x = 105, y = 100}))
+	append(&state.blocks, test_block(TEST_POS_ON_SCREEN))
+	append(&state.blocks, test_block(Position{x = 105, y = 100}))
 	append(&state.projectiles, test_projectile(TEST_POS_HIT_OVERLAP))
 
-	projectile_enemy_hits(&state)
+	projectile_block_hits(&state)
 
-	testing.expect_value(t, len(state.enemies), 1)
-	testing.expect_value(t, state.score, ENEMY_SCORE)
+	testing.expect_value(t, len(state.blocks), 1)
+	testing.expect_value(t, state.score, BLOCK_GREEN_SCORE)
 }
 
-// Locks: a miss leaves enemies, projectiles, score, and hit effects unchanged.
+// Locks: a miss leaves Blocks, projectiles, score, and hit effects unchanged.
 @(test)
 projectile_miss_changes_nothing :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
-	append(&state.enemies, test_enemy(TEST_POS_ORIGIN))
+	append(&state.blocks, test_block(TEST_POS_ORIGIN))
 	append(&state.projectiles, test_projectile(TEST_POS_FAR))
 
-	projectile_enemy_hits(&state)
+	projectile_block_hits(&state)
 
-	testing.expect_value(t, len(state.enemies), 1)
+	testing.expect_value(t, len(state.blocks), 1)
 	testing.expect_value(t, len(state.projectiles), 1)
 	testing.expect_value(t, state.score, 0)
 	testing.expect_value(t, len(state.hits), 0)
+}
+
+// Locks: Violet kill awards +20 and drops a pickup at its centre.
+@(test)
+violet_hit_scores_and_drops_pickup :: proc(t: ^testing.T) {
+	state := make_test_state()
+	defer delete_test_state(&state)
+
+	append(&state.blocks, test_block(TEST_POS_ON_SCREEN, kind = .Violet))
+	append(&state.projectiles, test_projectile(TEST_POS_HIT_OVERLAP))
+
+	projectile_block_hits(&state)
+
+	testing.expect_value(t, state.score, BLOCK_VIOLET_SCORE)
+	testing.expect_value(t, len(state.pickups), 1)
+	testing.expect_value(t, state.pickups[0].pos.x, TEST_POS_ON_SCREEN.x + BLOCK_VIOLET_WIDTH / 2)
+	testing.expect_value(t, state.pickups[0].pos.y, TEST_POS_ON_SCREEN.y + BLOCK_VIOLET_HEIGHT / 2)
+	testing.expect_value(t, state.green_kills, 0)
+}
+
+// Locks: first pickup grants Double Shot; a second pickup is a no-op for powers.
+@(test)
+pickup_grants_double_shot_once :: proc(t: ^testing.T) {
+	state := make_test_state()
+	defer delete_test_state(&state)
+
+	state.player = TEST_POS_ON_SCREEN
+	append(&state.pickups, test_pickup(Position{x = 125, y = 125}))
+
+	player_pickup_hits(&state)
+
+	testing.expect(t, .Double_Shot in state.power_ups, "first pickup must grant Double Shot")
+	testing.expect_value(t, len(state.pickups), 0)
+
+	append(&state.pickups, test_pickup(Position{x = 125, y = 125}))
+	player_pickup_hits(&state)
+
+	testing.expect(t, .Double_Shot in state.power_ups, "power must remain after second pickup")
+	testing.expect_value(t, len(state.pickups), 0)
+}
+
+// Locks: Violet spawn kind needs 25 green kills and no living Violet.
+@(test)
+block_spawn_kind_respects_green_kill_cadence :: proc(t: ^testing.T) {
+	state := make_test_state()
+	defer delete_test_state(&state)
+
+	testing.expect_value(t, block_spawn_kind(&state), Block_Kind.Green)
+
+	state.green_kills = BLOCK_VIOLET_EVERY_GREEN_KILLS
+	testing.expect_value(t, block_spawn_kind(&state), Block_Kind.Violet)
+
+	append(&state.blocks, test_block(TEST_POS_ON_SCREEN, kind = .Violet))
+	testing.expect_value(t, block_spawn_kind(&state), Block_Kind.Green)
+}
+
+// Locks: unkilled Violet leaving the screen resets green-kill progress.
+@(test)
+block_cleanup_resets_green_kills_on_violet_exit :: proc(t: ^testing.T) {
+	state := make_test_state()
+	defer delete_test_state(&state)
+
+	state.green_kills = 10
+	append(&state.blocks, test_block(TEST_POS_OFF_BOTTOM, kind = .Violet))
+
+	block_cleanup(&state)
+
+	testing.expect_value(t, len(state.blocks), 0)
+	testing.expect_value(t, state.green_kills, 0)
+}
+
+// Locks: Violet drift boost keeps sign and adds the configured magnitude.
+@(test)
+boost_violet_drift_adds_bonus :: proc(t: ^testing.T) {
+	testing.expect_value(t, boost_violet_drift(1.0), 1.0 + BLOCK_VIOLET_DRIFT_BONUS)
+	testing.expect_value(t, boost_violet_drift(-1.0), -1.0 - BLOCK_VIOLET_DRIFT_BONUS)
 }

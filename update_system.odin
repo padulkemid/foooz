@@ -23,18 +23,21 @@ clamp_player :: proc(state: ^Game_State) {
 // Fakes "flying upward" by shifting gameplay entities **down** the screen each
 // frame. Camera stays fixed; the world slides (common 2D trick — not a real
 // camera transform). Clouds use `update_clouds` instead so the Main Menu can
-// advance the shared sky without moving the player or enemies.
+// advance the shared sky without moving the player or Blocks.
 apply_world_scroll :: proc(state: ^Game_State) {
 	state.player.y += WORLD_SCROLL_SPEED
 
 	for &proj in state.projectiles {
 		proj.pos.y += WORLD_SCROLL_SPEED
 	}
-	for &enemy in state.enemies {
-		enemy.pos.y += WORLD_SCROLL_SPEED
+	for &block in state.blocks {
+		block.pos.y += WORLD_SCROLL_SPEED
 	}
 	for &hit in state.hits {
 		hit.pos.y += WORLD_SCROLL_SPEED
+	}
+	for &pickup in state.pickups {
+		pickup.pos.y += WORLD_SCROLL_SPEED
 	}
 }
 
@@ -51,51 +54,105 @@ projectile_system :: proc(state: ^Game_State) {
 	}
 }
 
-// Returns how many frames to wait between enemy spawns at this `frame` count.
-// Starts slow (`ENEMY_SPAWN_START_FRAMES`) and steps down over time — difficulty
-// is "spawn denser", not "enemies get faster".
-enemy_spawn_interval :: proc(frame: i32) -> i32 {
-	steps := frame / ENEMY_SPAWN_STEP_EVERY_FRAMES
-	interval := ENEMY_SPAWN_START_FRAMES - (steps * ENEMY_SPAWN_STEP_FRAMES)
-	if interval < ENEMY_SPAWN_MIN_FRAMES {
-		return ENEMY_SPAWN_MIN_FRAMES
+// Returns how many frames to wait between Block spawns at this `frame` count.
+// Starts slow and steps down over time — "spawn denser" difficulty.
+block_spawn_interval :: proc(frame: i32) -> i32 {
+	steps := frame / BLOCK_SPAWN_STEP_EVERY_FRAMES
+	interval := BLOCK_SPAWN_START_FRAMES - (steps * BLOCK_SPAWN_STEP_FRAMES)
+	if interval < BLOCK_SPAWN_MIN_FRAMES {
+		return BLOCK_SPAWN_MIN_FRAMES
 	}
 	return interval
 }
 
-// Picks one drift component for a freshly spawned enemy: random side, random
-// speed inside the configured band, so enemies never move in lockstep. Called
-// once per axis, so the two axes are independent and the motion looks jumbled.
-// `sides` is a local copy because Odin cannot index a constant array with a
-// variable index.
-random_drift :: proc() -> f32 {
-	sides := ENEMY_DRIFT_SIDES
+// Raises the live drift band used by new Block rolls. Already-alive Blocks keep
+// their spawn-time velocity. Caps stop the band from becoming unreadable.
+advance_drift_band :: proc(state: ^Game_State) {
+	if state.frame <= 0 || state.frame % BLOCK_DRIFT_RAMP_EVERY_FRAMES != 0 {
+		return
+	}
+
+	state.drift_min += BLOCK_DRIFT_RAMP_STEP
+	state.drift_max += BLOCK_DRIFT_RAMP_STEP
+	if state.drift_min > BLOCK_DRIFT_RAMP_MIN_CAP {
+		state.drift_min = BLOCK_DRIFT_RAMP_MIN_CAP
+	}
+	if state.drift_max > BLOCK_DRIFT_RAMP_MAX_CAP {
+		state.drift_max = BLOCK_DRIFT_RAMP_MAX_CAP
+	}
+}
+
+// Picks one drift component inside the state's current band: random side,
+// random speed. Called once per axis so motion looks jumbled. `sides` is a
+// local copy because Odin cannot index a constant array with a variable index.
+random_drift :: proc(state: ^Game_State) -> f32 {
+	sides := BLOCK_DRIFT_SIDES
 	steps := rl.GetRandomValue(
-		i32(ENEMY_DRIFT_SPEED_MIN * ENEMY_DRIFT_SCALE),
-		i32(ENEMY_DRIFT_SPEED_MAX * ENEMY_DRIFT_SCALE),
+		i32(state.drift_min * BLOCK_DRIFT_SCALE),
+		i32(state.drift_max * BLOCK_DRIFT_SCALE),
 	)
 	side := sides[rl.GetRandomValue(0, len(sides) - 1)]
 
-	return side * (f32(steps) / ENEMY_DRIFT_SCALE)
+	return side * (f32(steps) / BLOCK_DRIFT_SCALE)
 }
 
-// Maybe spawns one drifting enemy just above the top edge at a random x.
-// Retries a few times if the roll would overlap the player (spawn-on-top feels
-// unfair). Only runs when `frame % interval == 0`.
-spawn_enemy :: proc(state: ^Game_State) {
-	interval := enemy_spawn_interval(state.frame)
+// Adds the Violet speed bonus to one axis while keeping the roll's sign.
+boost_violet_drift :: proc(value: f32) -> f32 {
+	if value < 0 {
+		return value - BLOCK_VIOLET_DRIFT_BONUS
+	}
+	return value + BLOCK_VIOLET_DRIFT_BONUS
+}
+
+// Rolls vel_x / vel_y for a new Block; Violet gets +0.25 magnitude per axis.
+block_spawn_velocity :: proc(state: ^Game_State, kind: Block_Kind) -> (f32, f32) {
+	vel_x := random_drift(state)
+	vel_y := random_drift(state)
+	if kind == .Violet {
+		vel_x = boost_violet_drift(vel_x)
+		vel_y = boost_violet_drift(vel_y)
+	}
+	return vel_x, vel_y
+}
+
+// True when a Violet is already in the blocks list (max one alive).
+violet_alive :: proc(state: ^Game_State) -> bool {
+	for block in state.blocks {
+		if block.kind == .Violet {
+			return true
+		}
+	}
+	return false
+}
+
+// Chooses Green normally; Violet when green_kills hit the cadence and none live.
+block_spawn_kind :: proc(state: ^Game_State) -> Block_Kind {
+	if state.green_kills >= BLOCK_VIOLET_EVERY_GREEN_KILLS && !violet_alive(state) {
+		return .Violet
+	}
+	return .Green
+}
+
+// Maybe spawns one drifting Block just above the top edge at a random x.
+// Retries if the roll would overlap the player. Only runs on spawn cadence.
+spawn_block :: proc(state: ^Game_State) {
+	interval := block_spawn_interval(state.frame)
 	if interval <= 0 || state.frame % interval != 0 {
 		return
 	}
 
+	kind := block_spawn_kind(state)
+	width := block_width(kind)
+	height := block_height(kind)
+
 	for _ in 0 ..< 8 {
-		x := f32(rl.GetRandomValue(0, SCREEN_WIDTH - ENEMY_WIDTH))
-		y: f32 = -ENEMY_HEIGHT
+		x := f32(rl.GetRandomValue(0, i32(SCREEN_WIDTH - width)))
+		y: f32 = -height
 		overlaps_player := rect_overlaps(
 			x,
 			y,
-			ENEMY_WIDTH,
-			ENEMY_HEIGHT,
+			width,
+			height,
 			state.player.x,
 			state.player.y,
 			RECT_WIDTH,
@@ -103,11 +160,16 @@ spawn_enemy :: proc(state: ^Game_State) {
 		)
 
 		if !overlaps_player {
-			append(&state.enemies, Enemy{
+			vel_x, vel_y := block_spawn_velocity(state, kind)
+			append(&state.blocks, Block{
+				kind  = kind,
 				pos   = Position{x = x, y = y},
-				vel_x = random_drift(),
-				vel_y = random_drift(),
+				vel_x = vel_x,
+				vel_y = vel_y,
 			})
+			if kind == .Violet {
+				state.green_kills = 0
+			}
 			return
 		}
 	}
@@ -143,31 +205,42 @@ hit_cleanup :: proc(state: ^Game_State) {
 	}
 }
 
-// Applies each enemy's own drift on both axes. Deliberately unbounded: leaving
-// the screen is the intended behaviour, and `enemy_cleanup` reaps them after.
-// Vertical drift stacks on top of the shared world scroll, so an enemy can fall
-// faster than the world or climb against it.
-enemy_drift :: proc(state: ^Game_State) {
-	for &enemy in state.enemies {
-		enemy.pos.x += enemy.vel_x
-		enemy.pos.y += enemy.vel_y
+// Applies each Block's own drift on both axes. Deliberately unbounded: leaving
+// the screen is intended, and `block_cleanup` reaps them after. Vertical drift
+// stacks on top of world scroll.
+block_drift :: proc(state: ^Game_State) {
+	for &block in state.blocks {
+		block.pos.x += block.vel_x
+		block.pos.y += block.vel_y
 	}
 }
 
-// Removes enemies that leave the screen on any edge. The horizontal bounds are
-// required, not cosmetic: without them a drifting enemy stays in the array
-// forever once it exits sideways. The top bound is currently unreachable because
-// the world scroll cancels the fastest upward drift, but it keeps retuning the
-// drift band safe.
-enemy_cleanup :: proc(state: ^Game_State) {
-	#reverse for enemy, i in state.enemies {
-		off_bottom := enemy.pos.y > SCREEN_HEIGHT
-		off_top := enemy.pos.y < -ENEMY_HEIGHT
-		off_left := enemy.pos.x < -ENEMY_WIDTH
-		off_right := enemy.pos.x > SCREEN_WIDTH
+// Removes Blocks that leave any screen edge. Horizontal bounds are required or
+// sideways exits leak forever in the dynamic array. Unkilled Violet exit resets
+// green-kill progress toward the next Violet.
+block_cleanup :: proc(state: ^Game_State) {
+	#reverse for block, i in state.blocks {
+		w := block_width(block.kind)
+		h := block_height(block.kind)
+		off_bottom := block.pos.y > SCREEN_HEIGHT
+		off_top := block.pos.y < -h
+		off_left := block.pos.x < -w
+		off_right := block.pos.x > SCREEN_WIDTH
 
 		if off_bottom || off_top || off_left || off_right {
-			ordered_remove(&state.enemies, i)
+			if block.kind == .Violet {
+				state.green_kills = 0
+			}
+			ordered_remove(&state.blocks, i)
+		}
+	}
+}
+
+// Removes pickups that scrolled past the bottom so the list does not grow forever.
+pickup_cleanup :: proc(state: ^Game_State) {
+	#reverse for pickup, i in state.pickups {
+		if pickup.pos.y - PICKUP_RADIUS > SCREEN_HEIGHT {
+			ordered_remove(&state.pickups, i)
 		}
 	}
 }
@@ -203,12 +276,14 @@ update_world :: proc(state: ^Game_State) {
 	if state.shot_cd > 0 {
 		state.shot_cd -= 1
 	}
+	advance_drift_band(state)
 	apply_world_scroll(state)
 	projectile_system(state)
-	enemy_drift(state)
-	spawn_enemy(state)
+	block_drift(state)
+	spawn_block(state)
 	update_clouds(state)
 	hit_cleanup(state)
-	enemy_cleanup(state)
+	block_cleanup(state)
+	pickup_cleanup(state)
 	clamp_player(state)
 }

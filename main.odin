@@ -33,9 +33,12 @@ main :: proc() {
 		pause_selection = .Continue,
 		game = Game_State {
 			projectiles = make([dynamic]Projectile),
-			enemies = make([dynamic]Enemy),
+			blocks = make([dynamic]Block),
 			clouds = make([dynamic]Cloud),
 			hits = make([dynamic]Hit_Effect),
+			pickups = make([dynamic]Pickup),
+			drift_min = BLOCK_DRIFT_SPEED_MIN,
+			drift_max = BLOCK_DRIFT_SPEED_MAX,
 		},
 	}
 
@@ -43,9 +46,10 @@ main :: proc() {
 	// they are after growth, not the headers captured at construction time.
 	// (`defer` ≈ try/finally cleanup; `[dynamic]T` ≈ growable ArrayList.)
 	defer delete(app.game.projectiles)
-	defer delete(app.game.enemies)
+	defer delete(app.game.blocks)
 	defer delete(app.game.clouds)
 	defer delete(app.game.hits)
+	defer delete(app.game.pickups)
 
 	reset_game(&app.game)
 

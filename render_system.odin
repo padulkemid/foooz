@@ -29,14 +29,17 @@ draw_clouds :: proc(state: ^Game_State) {
 	}
 }
 
-// Paints gameplay layers (clouds → enemies → player → projectiles → hits)
-// without opening/closing a drawing pass. Pause calls this, then tints on top.
-// Painter's algorithm: later draws sit above earlier ones (z-order by call order).
+// Paints gameplay layers (clouds → Blocks → player → projectiles → pickups →
+// hits) without opening/closing a drawing pass. Pause calls this, then tints.
+// Painter's algorithm: later draws sit above earlier ones.
 draw_world_layers :: proc(state: ^Game_State) {
 	draw_clouds(state)
 
-	for enemy in state.enemies {
-		rl.DrawRectangleRec(world_rect(enemy.pos, ENEMY_WIDTH, ENEMY_HEIGHT), rl.GREEN)
+	for block in state.blocks {
+		rl.DrawRectangleRec(
+			world_rect(block.pos, block_width(block.kind), block_height(block.kind)),
+			block_color(block.kind),
+		)
 	}
 
 	rl.DrawRectangleRec(world_rect(state.player, RECT_WIDTH, RECT_HEIGHT), rl.RED)
@@ -45,6 +48,14 @@ draw_world_layers :: proc(state: ^Game_State) {
 		rl.DrawRectangleRec(
 			world_rect(p.pos, PROJECTILE_WIDTH, PROJECTILE_HEIGHT),
 			rl.YELLOW,
+		)
+	}
+
+	for pickup in state.pickups {
+		rl.DrawCircleV(
+			rl.Vector2{pickup.pos.x, pickup.pos.y},
+			PICKUP_RADIUS,
+			rl.VIOLET,
 		)
 	}
 

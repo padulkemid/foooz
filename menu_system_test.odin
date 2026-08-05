@@ -45,32 +45,42 @@ next_option_works_for_pause_enum :: proc(t: ^testing.T) {
 	testing.expect_value(t, next_option(Pause_Option.Quit, 1), Pause_Option.Continue)
 }
 
-// Locks: reset clears gameplay + counters but keeps the shared sky clouds.
+// Locks: reset clears gameplay + powers + ramp, but keeps the shared sky clouds.
 @(test)
 reset_game_clears_gameplay_keeps_clouds :: proc(t: ^testing.T) {
 	state := make_test_state()
 	defer delete_test_state(&state)
 
 	append(&state.projectiles, test_projectile(Position{x = 1, y = 2}))
-	append(&state.enemies, test_enemy(Position{x = 3, y = 4}))
+	append(&state.blocks, test_block(Position{x = 3, y = 4}))
 	append(&state.clouds, test_cloud(Position{x = 5, y = 6}))
 	append(&state.hits, test_hit(Position{x = 7, y = 8}, 5))
+	append(&state.pickups, test_pickup(Position{x = 9, y = 10}))
 	state.score = 999
 	state.frame = 4321
 	state.shot_cd = 3
 	state.player = TEST_POS_ORIGIN
+	state.power_ups = {.Double_Shot}
+	state.green_kills = 20
+	state.drift_min = 1.5
+	state.drift_max = 3.0
 
 	reset_game(&state)
 
 	testing.expect_value(t, len(state.projectiles), 0)
-	testing.expect_value(t, len(state.enemies), 0)
+	testing.expect_value(t, len(state.blocks), 0)
 	testing.expect_value(t, len(state.clouds), 1)
 	testing.expect_value(t, state.clouds[0].pos.x, f32(5))
 	testing.expect_value(t, state.clouds[0].pos.y, f32(6))
 	testing.expect_value(t, len(state.hits), 0)
+	testing.expect_value(t, len(state.pickups), 0)
 	testing.expect_value(t, state.score, 0)
 	testing.expect_value(t, state.frame, 0)
 	testing.expect_value(t, state.shot_cd, 0)
+	testing.expect_value(t, state.green_kills, 0)
+	testing.expect_value(t, state.drift_min, BLOCK_DRIFT_SPEED_MIN)
+	testing.expect_value(t, state.drift_max, BLOCK_DRIFT_SPEED_MAX)
+	testing.expect(t, .Double_Shot not_in state.power_ups, "reset must clear Double Shot")
 	testing.expect_value(t, state.player.x, f32((SCREEN_WIDTH / 2) - RECT_WIDTH))
 	testing.expect_value(t, state.player.y, f32((SCREEN_HEIGHT / 2) - RECT_HEIGHT))
 }
